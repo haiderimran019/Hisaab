@@ -192,3 +192,9 @@ main{margin-top:var(--space-5);padding-bottom:calc(112px + env(safe-area-inset-b
 .chat-sections{display:flex;gap:var(--space-2);overflow-x:auto;padding:var(--space-2) 0;scrollbar-width:none}.chat-sections .source-chip{flex:0 0 auto}.quiet-totals dd{overflow-wrap:anywhere}.document-card h3{overflow-wrap:anywhere}.document-card .btn+.btn{margin-top:var(--space-2)}
 .page-today{padding-bottom:calc(252px + env(safe-area-inset-bottom))}
 .privacy-preview{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-ui);font-size:var(--text-sm);padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius-sm);max-height:40dvh;overflow:auto}
+
+/* Functional Phase 1 preview: current palette and typography are preserved. */
+.provenance-link{align-self:center;min-height:44px;display:flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:var(--text-caption)}
+.demo-workspace{outline:1px dashed var(--control-border);outline-offset:-4px}
+
+.gap-chip{color:var(--alert);border-color:var(--alert-border)}

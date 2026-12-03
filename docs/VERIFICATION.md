@@ -1,3 +1,7 @@
+> Current local Phase 2 candidate: [PHASE2-REPORT.md](PHASE2-REPORT.md). Historical checks below do not establish current production readiness.
+
+> Local Phase 1 candidate, 1 November 2026: see [PHASE1-REPORT.md](PHASE1-REPORT.md) for current checks and release blockers. Historical results below do not establish launch readiness.
+
 # Verification — 21 October 2026
 
 ## Completed

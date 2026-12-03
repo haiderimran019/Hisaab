@@ -1,3 +1,4 @@
+import {jurisdictionSnapshot} from './jurisdictions';
 /* Practitioner sign-off certificates — the "verified" tick, and what it means.
 
    A certificate is a signed statement by a reviewer:
@@ -53,13 +54,14 @@ export function packDigestInput(w:Workspace,year:number){
   ruleVersion:RULE_VERSION,
   irisMapVersion:IRIS_MAP_VERSION,
   profile:w.profile,
+  ...(w.jurisdictions?{jurisdictions:jurisdictionSnapshot(w.jurisdictions,year,[...w.receipts,...w.expenses].filter(r=>inYear(r.date)).map(r=>r.id))}:{}),
   receipts:pick(w.receipts.filter(r=>inYear(r.date)).slice().sort((a,b)=>a.id<b.id?-1:1),
-   ['date','client','currency','gross','fee','rate','bankFee','withheld','category','taxBase','baseConfirmed','banking','evidence']),
+   ['jurisdictions','date','client','currency','gross','fee','rate','bankFee','withheld','category','taxBase','baseConfirmed','banking','evidence']),
   expenses:pick(w.expenses.filter(e=>inYear(e.date)).slice().sort((a,b)=>a.id<b.id?-1:1),
-   ['date','vendor','category','amount','currency','rate','businessPct','deductible','evidence']),
+   ['jurisdictions','date','vendor','category','amount','currency','rate','businessPct','deductible','evidence']),
   accounts:pick(w.accounts.slice().sort((a,b)=>a.id<b.id?-1:1),
    ['label','currency','opening','closing','periodStart','periodEnd','balancesConfirmed']),
-  lines:pick(w.lines.slice().sort((a,b)=>a.id<b.id?-1:1),['date','amount','status','accountId','row'])
+  lines:pick(w.lines.slice().sort((a,b)=>a.id<b.id?-1:1),['jurisdictions','date','amount','status','accountId','row'])
  });
 }
 export async function packDigest(w:Workspace,year:number):Promise<string>{

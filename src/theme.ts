@@ -17,7 +17,10 @@ export function applyTheme(theme:Theme){
  if(theme==='system')root.removeAttribute('data-theme');
  else root.setAttribute('data-theme',theme);
  try{localStorage.setItem(KEY,theme);}catch{/* storage blocked: this session only */}
+ const colour=getComputedStyle(document.body).backgroundColor;for(const meta of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]'))meta.content=colour;
 }
 /** Called once at start-up, before the first paint, to avoid a flash. */
 export const initTheme=()=>applyTheme(storedTheme());
 export const THEMES:[Theme,string][]=[['system','Match my device'],['light','Light'],['dark','Dark']];
+
+if(typeof window!=='undefined')window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(storedTheme()==='system')applyTheme('system');});

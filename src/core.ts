@@ -1,3 +1,4 @@
+import {jurisdictionStateSchema,jurisdictionSchema} from './jurisdictions';
 import {conversationSchema} from './conversation';
 import Decimal from 'decimal.js';
 import { z } from 'zod';
@@ -21,7 +22,7 @@ const rate = z.string().regex(/^\d{1,5}(\.\d{1,6})?$/).refine(v=>new Decimal(v).
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>!Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10)===v,'Invalid date');
 export const currencies = ['USD','GBP','EUR','AED','PKR'] as const;
 export const categories = ['it-export','service-export','domestic','social-media','other'] as const;
-export const receiptSchema = z.object({id:z.string().uuid(),date,client:text,description:text,currency:z.enum(currencies),gross:amount,fee:amount,rate,bankFee:amount,withheld:amount,rail:z.enum(['Payoneer','Wise','Bank transfer','Upwork','Fiverr','JazzCash','Easypaisa','Raast','Other']),category:z.enum(categories),evidence:text,banking:z.boolean(),taxBase:amount,baseConfirmed:z.boolean()}).strict().superRefine((v,c)=>{
+export const receiptSchema = z.object({jurisdictions:z.array(jurisdictionSchema).min(1).max(7).optional(),id:z.string().uuid(),date,client:text,description:text,currency:z.enum(currencies),gross:amount,fee:amount,rate,bankFee:amount,withheld:amount,rail:z.enum(['Payoneer','Wise','Bank transfer','Upwork','Fiverr','JazzCash','Easypaisa','Raast','Other']),category:z.enum(categories),evidence:text,banking:z.boolean(),taxBase:amount,baseConfirmed:z.boolean()}).strict().superRefine((v,c)=>{
  if(new Decimal(v.gross).mul(v.rate).mul(100).gt(Number.MAX_SAFE_INTEGER))c.addIssue({code:'custom',message:'Converted amount exceeds safe precision',path:['gross']});
  if(new Decimal(v.fee).gt(v.gross)) c.addIssue({code:'custom',message:'Processor fee cannot exceed gross income',path:['fee']});
  if(v.baseConfirmed&&['it-export','service-export'].includes(v.category)&&new Decimal(v.taxBase).lte(0)) c.addIssue({code:'custom',message:'Confirmed export tax base must exceed zero',path:['taxBase']});
@@ -30,8 +31,8 @@ export const receiptSchema = z.object({id:z.string().uuid(),date,client:text,des
  if(new Decimal(v.gross).minus(v.fee).mul(v.rate).minus(v.bankFee).minus(v.withheld).lt(0))c.addIssue({code:'custom',message:'Fees and withholding exceed proceeds',path:['withheld']});
 });
 const attachment = z.object({name:text,mime:z.enum(['image/png','image/jpeg','application/pdf']),data:z.string().max(2800000).regex(/^data:(image\/(png|jpeg)|application\/pdf);base64,[A-Za-z0-9+/=]+$/)}).strict().nullable();
-export const expenseSchema=z.object({id:z.string().uuid(),date,vendor:text.min(1),category:z.enum(['Software','Internet','Equipment','Office','Travel','Other']),amount,currency:z.enum(currencies),rate,businessPct:z.number().min(0).max(100),deductible:z.boolean(),evidence:text,receipt:attachment}).strict().superRefine((v,c)=>{if(v.currency==='PKR'&&!new Decimal(v.rate).eq(1))c.addIssue({code:'custom',message:'PKR rate must be 1',path:['rate']});});
-export const invoiceSchema=z.object({id:z.string().uuid(),number:text.min(1),issuer:text.min(1),client:text.min(1),email:z.union([z.literal(''),z.string().email().max(200)]),description:text.min(1),date,due:date,currency:z.enum(currencies),quantity:z.number().positive().max(100000),unitPrice:amount,status:z.enum(['Draft','Sent','Paid']),notes:text}).strict().refine(v=>v.due>=v.date,{message:'Due date cannot precede issue date',path:['due']});
+export const expenseSchema=z.object({jurisdictions:z.array(jurisdictionSchema).min(1).max(7).optional(),id:z.string().uuid(),date,vendor:text.min(1),category:z.enum(['Software','Internet','Equipment','Office','Travel','Other']),amount,currency:z.enum(currencies),rate,businessPct:z.number().min(0).max(100),deductible:z.boolean(),evidence:text,receipt:attachment}).strict().superRefine((v,c)=>{if(v.currency==='PKR'&&!new Decimal(v.rate).eq(1))c.addIssue({code:'custom',message:'PKR rate must be 1',path:['rate']});});
+export const invoiceSchema=z.object({jurisdictions:z.array(jurisdictionSchema).min(1).max(7).optional(),id:z.string().uuid(),number:text.min(1),issuer:text.min(1),client:text.min(1),email:z.union([z.literal(''),z.string().email().max(200)]),description:text.min(1),date,due:date,currency:z.enum(currencies),quantity:z.number().positive().max(100000),unitPrice:amount,status:z.enum(['Draft','Sent','Paid']),notes:text}).strict().refine(v=>v.due>=v.date,{message:'Due date cannot precede issue date',path:['due']});
 export const profileSchema=z.object({confirmedYear:z.union([z.literal(2026),z.literal(2027)]),name:text,province:z.enum(['Punjab','Sindh','Khyber Pakhtunkhwa','Balochistan','Islamabad','AJK / GB']),resident:z.boolean(),pseb:z.boolean(),returnFiled:z.boolean(),statementsFiled:z.boolean(),salesReturns:z.boolean(),noForeignCredit:z.boolean(),noOptOut:z.boolean(),simpleBusiness:z.boolean(),otherIncome:z.boolean(),deductionsReviewed:z.boolean(),provinceReviewed:z.boolean()}).strict();
 export const workspaceV1Schema=z.object({version:z.literal(1),profile:profileSchema,receipts:z.array(receiptSchema).max(2000),expenses:z.array(expenseSchema).max(2000),invoices:z.array(invoiceSchema).max(2000)}).strict().superRefine((v,c)=>{for(const k of ['receipts','expenses','invoices'] as const){if(new Set(v[k].map(x=>x.id)).size!==v[k].length)c.addIssue({code:'custom',message:'Duplicate record IDs',path:[k]});}const aggregate=[v.receipts.reduce((a,r)=>a.plus(new Decimal(r.gross).mul(r.rate)),new Decimal(0)),v.receipts.reduce((a,r)=>a.plus(r.taxBase),new Decimal(0)),v.expenses.reduce((a,e)=>a.plus(new Decimal(e.amount).mul(e.rate)),new Decimal(0)),v.invoices.reduce((a,i)=>a.plus(new Decimal(i.quantity).mul(i.unitPrice)),new Decimal(0))];if(aggregate.some(a=>a.mul(100).gt(Number.MAX_SAFE_INTEGER)))c.addIssue({code:'custom',message:'Aggregate amount exceeds safe precision',path:[]});if(new Set(v.invoices.map(x=>x.number)).size!==v.invoices.length)c.addIssue({code:'custom',message:'Duplicate invoice number',path:['invoices']});});
 export type Receipt=z.infer<typeof receiptSchema>;
@@ -52,7 +53,7 @@ export function estimate(w:Workspace,year:number){
  const rows=w.receipts.filter(r=>inYear(r.date,year)), expenses=w.expenses.filter(e=>inYear(e.date,year));const p=w.profile;
  const it=rows.filter(r=>r.category==='it-export'),services=rows.filter(r=>r.category==='service-export'),local=rows.filter(r=>r.category==='domestic'),special=rows.filter(r=>['social-media','other'].includes(r.category));
  const itBase=sum(it.map(r=>r.taxBase)),serviceBase=sum(services.map(r=>r.taxBase)),localBase=sum(local.map(r=>receiptMath(r).gross));
- const exportTax=sum([new Decimal(itBase).mul(p.pseb?.0025:.01),new Decimal(serviceBase).mul(.01)]);
+ const exportTax=sum([new Decimal(itBase).mul(p.pseb?PSEB_IT_RATE:OTHER_EXPORT_RATE),new Decimal(serviceBase).mul(OTHER_EXPORT_RATE)]);
  const expenseDeduction=sum(expenses.filter(e=>e.deductible).map(expenseMath));const localFees=sum(local.map(r=>receiptMath(r).fees));
  const profit=money(Decimal.max(0,new Decimal(localBase).minus(localFees).minus(expenseDeduction)));
  const business=businessTax(profit,year);
@@ -73,6 +74,18 @@ export function estimate(w:Workspace,year:number){
  const reserve=sum([exportTax,business.total]);const balance=sum([Math.max(0,money(new Decimal(exportTax).minus(paidExport))),Math.max(0,money(new Decimal(business.total).minus(paidLocal)))]);
  return {year,ruleVersion:RULE_VERSION,receipts:rows.length,itBase,serviceBase,itRate:p.pseb?.25:1,exportTax,localBase,expenseDeduction,localFees,profit,business,paidExport,paidLocal,reserve,balance,liability:reasons.length?null:reserve,reasons,specialBase:sum(special.map(r=>receiptMath(r).gross)),sources:SOURCES.slice(0,4),note:'Estimate, never advice. No provincial sales tax, wealth reconciliation, penalties, treaty relief, salary aggregation, capital allowances, loss carry-forward or super tax. Confirm with a Pakistani tax practitioner before filing.'};
 }
+/* Canonical arithmetic extracted unchanged from legacy helper modules.
+   This is a location refactor: no rate, eligibility rule or rounding changed. */
+export const PSEB_IT_RATE=0.0025,OTHER_EXPORT_RATE=0.01,PSEB_CONCESSION_THROUGH=2029;
+export const PSEB_IT_PERCENT=PSEB_IT_RATE*100,OTHER_EXPORT_PERCENT=OTHER_EXPORT_RATE*100;
+export const referenceFxRate=(rates:Record<string,number>,currency:string)=>rates.PKR/rates[currency];
+export function psebBaseComparison(itBase:number){const atPseb=money(new Decimal(itBase).mul(PSEB_IT_RATE)),atOther=money(new Decimal(itBase).mul(OTHER_EXPORT_RATE));return {atPseb,atOther,saving:money(new Decimal(atOther).minus(atPseb))};}
+export function psebTermComparison(annualDifference:number,fromYear:number){const years=Math.max(0,PSEB_CONCESSION_THROUGH-fromYear+1);return {years,total:money(new Decimal(annualDifference).mul(years))};}
+export function figureMovement(now:number,before:number){const change=money(new Decimal(now).minus(before));return {change,percent:before?Number(new Decimal(change).div(before).mul(100).toDecimalPlaces(1)):null};}
+export const recordedExpenseExcess=(expenses:number,gross:number)=>money(Decimal.max(0,new Decimal(expenses).minus(gross).plus(0)));
+export function psebScenarioDifference(w:Workspace,year:number){const current=estimate(w,year),eligible=structuredClone(w);eligible.profile.pseb=true;const other=estimate(eligible,year);return sum([current.exportTax,-other.exportTax]);}
+export function fxSettlement(gross:string,fee:string,rate:string,bankFee:string,referenceRate?:number){const g=new Decimal(gross),net=money(g.minus(fee).mul(rate).minus(bankFee));return {net,difference:referenceRate===undefined?null:money(g.mul(referenceRate).minus(g.mul(rate)))};}
+
 export function csv(rows:unknown[][]){return '\uFEFF'+rows.map(row=>row.map(v=>{let s=String(v??'');if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}).join(',')).join('\r\n');}
 export const escapeHTML=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 
@@ -97,9 +110,12 @@ export const batchSchema=z.object({
     document reading existed still load without a migration. A pack must be able
     to say which rows a machine transcribed rather than a bank exported. */
  source:z.enum(['csv','document']).default('csv'),
- reader:text.default('')
+ reader:text.default(''),
+ issues:z.array(z.object({row:z.number().int().min(0).max(8000),reason:z.string().max(800),raw:z.string().max(400)}).strict()).max(8000).optional(),
+ issueReview:z.object({note:text.min(1),reviewedAt:z.string().datetime(),source:z.literal('User declaration')}).strict().optional()
 }).strict();
 export const lineSchema=z.object({
+ jurisdictions:z.array(jurisdictionSchema).min(1).max(7).optional(),
  id:z.string().uuid(),batchId:z.string().uuid(),accountId:z.string().uuid(),date,
  description:text,counterparty:text,amount:signed,balance:optionalSigned,
  fingerprint:z.string().min(1).max(300),status:z.enum(lineStatuses),
@@ -131,7 +147,7 @@ export const workspaceV2Schema=z.object({
 }).strict();
 
 export const workspaceSchema=z.object({
- version:z.literal(3),profile:profileSchema,security:securitySchema,review:reviewSchema,conversation:conversationSchema.default({messages:[],packNotes:{},threads:[],activeId:'',memory:[],activity:[],irisMemory:[]}),
+ version:z.literal(3),jurisdictions:jurisdictionStateSchema.optional(),profile:profileSchema,security:securitySchema,review:reviewSchema,conversation:conversationSchema.default({messages:[],packNotes:{},threads:[],activeId:'',memory:[],activity:[],irisMemory:[]}),
  receipts:z.array(receiptSchema).max(2000),expenses:z.array(expenseSchema).max(2000),invoices:z.array(invoiceSchema).max(2000),
  accounts:z.array(accountSchema).max(40),batches:z.array(batchSchema).max(400),lines:z.array(lineSchema).max(8000),
  license:licenseStateSchema

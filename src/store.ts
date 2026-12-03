@@ -1,0 +1,2 @@
+/** Small synchronous presentation store. Never holds a second copy of the vault. */
+export function store<T>(initial:T){let value=initial;const listeners=new Set<(value:T)=>void>();return {get:()=>value,set(next:T){if(Object.is(value,next))return;value=next;for(const listener of listeners)listener(value);},subscribe(listener:(value:T)=>void){listeners.add(listener);return ()=>{listeners.delete(listener);};}};}

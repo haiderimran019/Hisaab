@@ -17,8 +17,7 @@
    The difference matters because the honest version is still useful. "Your
    domestic business ran at a loss last year and that may be worth something
    this year — ask" is a real piece of help. Computing it wrongly is not. */
-import Decimal from 'decimal.js';
-import {estimate,receiptMath,inYear,money,sum,type Workspace} from './core';
+import {figureMovement,recordedExpenseExcess,estimate,receiptMath,inYear,sum,type Workspace} from './core';
 
 export type YearFigures={
  year:number;
@@ -94,17 +93,14 @@ export function priorYear(w:Workspace,year:number):PriorYearReport{
  const movements:Movement[]=prior.present&&current.present
   ? MOVEMENTS.map(([label,key])=>{
      const now=current[key] as number,was=prior[key] as number;
-     const change=money(new Decimal(now).minus(was));
-     return {label,key,now,before:was,change,
-      percent:was?Number(new Decimal(change).div(was).mul(100).toDecimalPlaces(1)):null};
+     return {label,key,now,before:was,...figureMovement(now,was)};
     })
   : [];
 
  /* A loss only arises on the domestic side: export receipts are taxed on their
     gross base under the final regime, so no loss can arise there to carry. */
  const priorDomesticLoss=prior.present
-  ? money(Decimal.max(0,new Decimal(prior.expenseDeduction)
-     .minus(prior.localBase).plus(0)))
+  ? recordedExpenseExcess(prior.expenseDeduction,prior.localBase)
   : 0;
 
  const lossNote=priorDomesticLoss>0

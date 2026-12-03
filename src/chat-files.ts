@@ -25,6 +25,6 @@ export async function generateChatFile(f:NonNullable<ChatMessage['file']>,signal
  if(f.format==='xlsx')blob=await reportXlsx(t);
  else if(f.format==='csv')blob=new Blob([reportCsv(t)],{type:'text/csv;charset=utf-8'});
  else if(f.format==='json')blob=new Blob([JSON.stringify(t,null,2)],{type:'application/json'});
- else{const {makeTextPDF}=await import('./pack-pdf');return (await makeTextPDF([t.title,`Tax year ${t.year} · ${t.ruleVersion||RULE_VERSION}`,'Not reviewed / not a filed return',...t.rows.map(row=>row.map((v,i)=>`${t.headers[i]}: ${v===null?'Not recorded':v}`).join(' · '))],f.name,t.title,`${t.ruleVersion} · not reviewed / not a filed return`,t.year,signal)).file;}
+ else{const {makeTextPDF}=await import('./pack-pdf');return (await makeTextPDF([t.title,`Tax year ${t.year} · ${t.ruleVersion||RULE_VERSION}`,'Not reviewed / not a filed return',...t.rows.map(row=>row.map((v,i)=>`${t.headers[i]}: ${v===null?'Not recorded':v}`).join(' · '))],f.name,t.title,`${t.ruleVersion} · not reviewed / not a filed return`,t.year,signal,{ruleVersion:t.ruleVersion||RULE_VERSION,computedAt:t.computedAt||new Date().toISOString()})).file;}
  signal?.throwIfAborted();return new File([blob],f.name,{type:blob.type});
 }

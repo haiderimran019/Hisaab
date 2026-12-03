@@ -1,5 +1,5 @@
 import {z} from 'zod';
-export const routeIntents=['text','summary','clients','sources','spending','cashflow','problems','readiness','all'] as const;
+export const routeIntents=['text','summary','trend','clients','sources','spending','cashflow','problems','readiness','all'] as const;
 export const helpTerms=['none','gross','net','fees','withholding','tax-year','pseb','iris','tax-return','business-expense'] as const;
 export const assistantRouteSchema=z.object({intent:z.enum(routeIntents),term:z.enum(helpTerms)}).strict();
 export type AssistantRoute=z.infer<typeof assistantRouteSchema>;

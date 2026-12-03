@@ -2,6 +2,7 @@
    reconciliation and the plan panel. Pure string builders — every event is wired
    in main.ts, which owns application state. */
 import Decimal from 'decimal.js';
+import {rejectedImportRows} from './prefile';
 import {receiptMath,sum,reconcile,readiness,escapeHTML as h,type Workspace,type StatementLine,accountKinds,currencies} from './core';
 import {fieldLabels,type FieldName,type ParsedImport,transferCandidates} from './statements';
 import {icon,num,dateLabel} from './format';
@@ -11,7 +12,7 @@ import {serviceConfigured,readerConfigured,READER_NAME} from './service';
 
 export type Ctx={
  workspace:Workspace;year:number;license:LicenseStatus;limits:Limits;today:string;
- draft:ImportDraft|null;lineFilter:string;accountFilter:string;demo:boolean;
+ draft:ImportDraft|null;linePage?:number;lineFilter:string;accountFilter:string;demo:boolean;
 };
 export type ImportDraft={
  accountId:string;filename:string;rows:string[][];headerIndex:number;
@@ -44,6 +45,7 @@ export function statementsView(ctx:Ctx){
   (ctx.accountFilter==='all'||l.accountId===ctx.accountFilter)&&
   (ctx.lineFilter==='all'?l.status!=='duplicate':ctx.lineFilter===l.status));
 
+ const linePage=Math.min(Math.max(0,ctx.linePage??0),Math.max(0,Math.ceil(filtered.length/100)-1)),start=linePage*100;
  return `<div class="toolbar statements-bar">
   <div class="seg">${[['pending',`Needs a decision (${pending.length})`],['all','All lines'],['duplicate',`Duplicates (${w.lines.filter(l=>l.status==='duplicate').length})`]]
    .map(([v,label])=>`<button class="seg-btn ${ctx.lineFilter===v?'active':''}" data-line-filter="${v}">${h(label)}</button>`).join('')}</div>
@@ -60,8 +62,8 @@ export function statementsView(ctx:Ctx){
  <section class="panel"><div class="panel-head"><div><h2>${({pending:'Lines that need a decision',all:'All statement lines',income:'Lines you classified as income',expense:'Lines you classified as expenses',transfer:'Transfers between your own accounts',excluded:'Lines marked not business',duplicate:'Duplicate lines, excluded from reconciliation'} as Record<string,string>)[ctx.lineFilter]}</h2>
   <p>${ctx.lineFilter==='pending'?'Each decision is reversible. Nothing here is counted as income until you classify it.':'Every line keeps its file, row number and original text.'}</p></div></div>
   ${filtered.length?`<div class="table-scroll"><table class="lines"><thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Amount</th><th>State</th><th>Decide</th></tr></thead><tbody>
-  ${filtered.slice(0,300).map(l=>lineRow(w,l)).join('')}
-  </tbody></table></div>${filtered.length>300?`<p class="muted small">Showing the first 300 of ${filtered.length}. Narrow by account to see the rest.</p>`:''}`
+  ${filtered.slice(start,start+100).map(l=>lineRow(w,l)).join('')}
+  </tbody></table></div><nav class="line-pagination" aria-label="Statement pages"><span>Showing ${start+1}–${Math.min(start+100,filtered.length)} of ${filtered.length} lines</span>${linePage>0?`<button class="btn secondary" data-line-page="${linePage-1}">Previous</button>`:''}${start+100<filtered.length?`<button class="btn secondary" data-line-page="${linePage+1}">Next</button>`:''}</nav>`
   :`<p class="muted">${ctx.lineFilter==='pending'?'Nothing is waiting. Every imported line has been classified.':'No lines here yet.'}</p>`}
  </section>
 
@@ -92,14 +94,14 @@ export function statementsView(ctx:Ctx){
    <td data-label="Money in">${h(dateLabel(p.in.date))}<br><small>${h(accountName(w,p.in.accountId))} · ${h(p.in.description.slice(0,60))}</small></td>
    <td data-label="Gap">${p.days} day${p.days===1?'':'s'}</td>
    <td data-label="Amount">${num(Math.abs(Number(p.out.amount)))}</td>
-   <td class="line-actions"><button class="btn tiny secondary" data-pair="${p.out.id}:${p.in.id}">${icon('check')}Both are mine</button></td>
+   <td class="line-actions" data-label="Actions"><button class="btn tiny secondary" data-pair="${p.out.id}:${p.in.id}">${icon('check')}Both are mine</button></td>
   </tr>`).join('')}</tbody></table></div>
  </section>`:''}
 
- <section class="panel monthly-reconciliation"><h2>Monthly reconciliation</h2><p class="note">Recorded receipts · all amounts in PKR</p><div class="table-scroll"><table><thead><tr><th>Month</th><th>Gross</th><th>Fees</th><th>Withheld</th><th>Received</th></tr></thead><tbody>${Array.from({length:12},(_,i)=>{const month=`${i<6?ctx.year-1:ctx.year}-${String((i+6)%12+1).padStart(2,'0')}`,rows=w.receipts.filter(r=>r.date.startsWith(month));return `<tr><td>${h(dateLabel(month+'-01'))}</td>${['gross','fees','withheld','net'].map(key=>`<td>${num(sum(rows.map(r=>receiptMath(r)[key as 'gross'])))}</td>`).join('')}</tr>`;}).join('')}</tbody></table></div></section>
- ${w.batches.length?`<section class="panel"><div class="panel-head"><div><h2>Import history</h2><p>Provenance for every line above.</p></div></div>
-  <div class="table-scroll"><table><thead><tr><th>File</th><th>Account</th><th>Imported</th><th>Rows read</th><th>Lines kept</th><th>Repeats skipped</th></tr></thead><tbody>
-  ${[...w.batches].reverse().map(b=>`<tr><td>${h(b.filename)}<br><small>fingerprint ${h(b.digest.slice(0,16))}</small></td><td>${h(accountName(w,b.accountId))}</td><td>${h(dateLabel(b.importedAt.slice(0,10))+' '+b.importedAt.slice(11,16))}</td><td>${b.rowCount}</td><td>${b.imported}</td><td>${b.skipped}</td></tr>`).join('')}
+ <section class="panel monthly-reconciliation"><h2>Monthly statement matching</h2><p class="note">Recorded receipts · all amounts in PKR</p><div class="table-scroll"><table class="cards"><thead><tr><th>Month</th><th>Gross</th><th>Fees</th><th>Withheld</th><th>Received</th></tr></thead><tbody>${Array.from({length:12},(_,i)=>{const month=`${i<6?ctx.year-1:ctx.year}-${String((i+6)%12+1).padStart(2,'0')}`,rows=w.receipts.filter(r=>r.date.startsWith(month));return rows.length?`<tr><td data-label="Month">${h(dateLabel(month+'-01'))}</td>${['gross','fees','withheld','net'].map(key=>`<td class="amount-cell" data-label="${({gross:'Gross',fees:'Fees',withheld:'Withheld',net:'Received'} as Record<string,string>)[key]}">${num(sum(rows.map(r=>receiptMath(r)[key as 'gross'])))}</td>`).join('')}</tr>`:'';}).join('')}</tbody></table></div><p class="note">Only months with recorded payments are listed.</p></section>
+ ${w.batches.length?`<section class="panel"><div class="panel-head"><div><h2>Import history</h2><p>Original files behind every line above.</p></div></div>
+  <div class="table-scroll"><table class="cards"><thead><tr><th>File</th><th>Account</th><th>Imported</th><th>Rows read</th><th>Lines kept</th><th>Duplicates / omitted rows</th></tr></thead><tbody>
+  ${[...w.batches].reverse().map(b=>`<tr><td data-label="File">${h(b.filename)}<br><small>fingerprint ${h(b.digest.slice(0,16))}</small></td><td data-label="Account">${h(accountName(w,b.accountId))}</td><td data-label="Imported">${h(dateLabel(b.importedAt.slice(0,10))+' '+b.importedAt.slice(11,16))}</td><td data-label="Rows read">${b.rowCount}</td><td data-label="Lines kept">${b.imported}</td><td data-label="Duplicates / omitted">${b.skipped}<small>${rejectedImportRows(w,b)} omitted${b.issueReview?' · reviewed by you':''}</small>${rejectedImportRows(w,b)?`<button class="text-link" data-review-import="${b.id}">${b.issueReview?'Review declaration':'Review omitted rows'}</button>`:''}</td></tr>`).join('')}
   </tbody></table></div></section>`:''}`;
 }
 const accountName=(w:Workspace,id:string)=>w.accounts.find(a=>a.id===id)?.label??'(removed account)';
@@ -107,13 +109,13 @@ function lineRow(w:Workspace,l:StatementLine){
  const currency=w.accounts.find(a=>a.id===l.accountId)?.currency??'PKR';
  const inflow=new Decimal(l.amount).gt(0);
  const decided=l.status!=='pending';
- return `<tr class="${l.status}">
+ return `<tr class="${l.status}" tabindex="0">
   <td data-label="Date">${h(dateLabel(l.date))}<br><small>row ${l.row}</small></td>
   <td data-label="Description"><span class="line-desc">${h(l.description.slice(0,90))}</span>${l.counterparty?`<br><small>${h(l.counterparty.slice(0,60))}</small>`:''}${l.note?`<br><small class="muted">${h(l.note)}</small>`:''}</td>
   <td data-label="Account"><small>${h(accountName(w,l.accountId))}</small></td>
   <td data-label="Amount">${amountCell(l.amount,currency)}</td>
   <td data-label="State">${statusChip(l.status)}</td>
-  <td class="line-actions">${decided
+  <td class="line-actions" data-label="Actions">${decided
    ?`<button class="btn tiny ghost" data-line-reset="${l.id}">${icon('refresh-cw')}Undo</button>`
    :`${inflow?`<button class="btn tiny secondary" data-line-income="${l.id}">${icon('arrow-down-left')}Income</button>`
       :`<button class="btn tiny secondary" data-line-expense="${l.id}">${icon('arrow-up-right')}Expense</button>`}
@@ -146,7 +148,7 @@ export function importDrawerBody(ctx:Ctx){
    ?`<p class="chain-note ${preview.chain.breaks.length?'warn':'ok'}">${icon(preview.chain.breaks.length?'octagon-alert':'check')}
      <span>Checked against the running balance on your statement: <b>${preview.chain.verified}</b> row${preview.chain.verified===1?'':'s'} add up exactly${preview.chain.breaks.length?`, and <b>${preview.chain.breaks.length}</b> did not — those are listed below rather than imported`:''}.${preview.chain.rescued?` ${preview.chain.rescued} row${preview.chain.rescued===1?' that looked like a repeat was':'s that looked like repeats were'} confirmed genuine by the balance.`:''}</span></p>`
    :`<p class="chain-note">${icon('circle-help')}<span>This file has no running balance column, so the amounts cannot be checked against the statement's own arithmetic. They are imported as read — look them over before you classify them.</span></p>`}
-  <div class="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Balance</th><th>State</th></tr></thead><tbody>
+  <div class="table-scroll"><table class="cards"><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Balance</th><th>State</th></tr></thead><tbody>
   ${preview.lines.slice(0,8).map(l=>`<tr><td>${h(l.date)}</td><td>${h(l.description.slice(0,70))}</td><td>${amountCell(l.amount,account?.currency??'PKR')}</td><td>${l.balance?num(Number(l.balance)):'—'}</td><td>${statusChip(l.status)}</td></tr>`).join('')}
   </tbody></table></div>
   ${preview.lines.length>8?`<p class="muted small">…and ${preview.lines.length-8} more.</p>`:''}

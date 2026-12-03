@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && npm run privacy:check && npm run iris:check && vite build && node tools/offline-build.mjs",
+    "build": "tsc --noEmit && npm run privacy:check && npm run iris:check && npm run plain:check && npm run contrast:check && vite build && node tools/offline-build.mjs && node tools/check-release-build.mjs && node tools/check-shell.mjs && npm run test:overflow",
     "test": "node --import tsx --test tests/*.test.ts",
     "preview": "vite preview --host 127.0.0.1",
     "privacy": "node --import tsx tools/make-privacy.mjs",
@@ -14,10 +14,18 @@
     "iris:check": "node --import tsx tools/make-iris-doc.mjs --check",
     "ai:serve": "node --import tsx local-server/index.ts",
     "dev:assistant": "node tools/dev-assistant.mjs",
-    "test:service": "node --import tsx --test server/test/*.test.ts"
+    "test:service": "node --import tsx --test server/test/*.test.ts",
+    "phase1:check": "node --import tsx tools/check-phase1.mts",
+    "test:workflows": "node --import tsx --test tests/workflow-e2e.test.ts",
+    "plain:check": "node --import tsx tools/check-plain.mts",
+    "test:overflow": "node tools/check-overflow.mjs",
+    "test:a11y": "node tools/check-a11y.mjs",
+    "contrast:check": "node tools/check-contrast.mjs",
+    "test:interactions": "node tools/check-interactions.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
     "@mlc-ai/web-llm": "0.2.87",
     "@supabase/supabase-js": "2.118.0",
     "decimal.js": "^10.6.0",
@@ -28,6 +36,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.18.0",
+    "axe-core": "4.14.0",
+    "playwright": "1.64.1",
     "supabase": "2.122.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",

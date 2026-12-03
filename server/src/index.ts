@@ -22,6 +22,7 @@ import {buildTable,methodsFor,type Ctx,type Route} from './routes';
 import {d1Store,type Store} from './store';
 import {runReminders} from './reminders';
 import type {Env} from './env';
+import {assistantRoutes} from './routes/assistant';
 import {coreRoutes} from './routes/core';
 import {portalRoutes} from './routes/portal';
 import {reviewRoutes} from './routes/review';
@@ -36,7 +37,8 @@ export const ROUTES:Route[]=[
  ...portalRoutes,
  ...reviewRoutes,
  ...documentRoutes,
- ...adminRoutes
+ ...adminRoutes,
+ ...assistantRoutes
 ];
 const TABLE=buildTable(ROUTES);
 

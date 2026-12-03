@@ -19,11 +19,10 @@
       section 154A condition set with it. Failing any one of those conditions
       changes the answer, so the conditions are listed beside the figure rather
       than assumed away. */
-import Decimal from 'decimal.js';
-import {money,sum,inYear,type Workspace} from './core';
+import {sum,inYear,psebBaseComparison,psebTermComparison,PSEB_IT_RATE,OTHER_EXPORT_RATE,PSEB_CONCESSION_THROUGH,PSEB_IT_PERCENT,OTHER_EXPORT_PERCENT,type Workspace} from './core';
 
-export const PSEB_RATE=0.0025;
-export const OTHER_RATE=0.01;
+export const PSEB_RATE=PSEB_IT_RATE;
+export const OTHER_RATE=OTHER_EXPORT_RATE;
 export const PSEB_URL='https://www.pseb.org.pk/';
 
 export type PsebCondition={id:string;label:string;met:boolean;law:string;note:string};
@@ -60,9 +59,7 @@ const itReceipts=(w:Workspace,year:number)=>
 export function assessPseb(w:Workspace,year:number):PsebAssessment{
  const rows=itReceipts(w,year);
  const itBase=sum(rows.map(r=>r.taxBase));
- const atPseb=money(new Decimal(itBase).mul(PSEB_RATE));
- const atOther=money(new Decimal(itBase).mul(OTHER_RATE));
- const saving=money(new Decimal(atOther).minus(atPseb));
+ const {atPseb,atOther,saving}=psebBaseComparison(itBase);
  const p=w.profile;
  const relevant=rows.length>0;
 
@@ -101,8 +98,8 @@ export function assessPseb(w:Workspace,year:number):PsebAssessment{
  const headline=!relevant
   ? 'Record an IT or ITeS export receipt and Hisaab will show what PSEB registration is worth to you.'
   : p.pseb
-   ? `You have declared PSEB registration, which models your IT export tax at ${PSEB_RATE*100}% instead of ${OTHER_RATE*100}% — a difference of PKR ${saving.toLocaleString('en-PK')} on this year's base.`
-   : `PSEB registration would model your IT export tax at ${PSEB_RATE*100}% instead of ${OTHER_RATE*100}%. On this year's base that is PKR ${saving.toLocaleString('en-PK')}.`;
+   ? `You have declared PSEB registration, which models your IT export tax at ${PSEB_IT_PERCENT}% instead of ${OTHER_EXPORT_PERCENT}% — a difference of PKR ${saving.toLocaleString('en-PK')} on this year's base.`
+   : `PSEB registration would model your IT export tax at ${PSEB_IT_PERCENT}% instead of ${OTHER_EXPORT_PERCENT}%. On this year's base that is PKR ${saving.toLocaleString('en-PK')}.`;
 
  const caveat=unmet.length
   ? 'This figure assumes every section 154A condition is met. '
@@ -115,11 +112,11 @@ export function assessPseb(w:Workspace,year:number):PsebAssessment{
 /** What registering is worth over the remaining life of the concession, for
     somebody deciding whether it is worth the afternoon. The extension to 2029
     is in docs/TAX-RULES.md; beyond it nothing is assumed. */
-export const CONCESSION_THROUGH=2029;
+export const CONCESSION_THROUGH=PSEB_CONCESSION_THROUGH;
 
 export function savingThrough(assessment:PsebAssessment,fromYear:number){
- const years=Math.max(0,CONCESSION_THROUGH-fromYear+1);
- return {years,total:money(new Decimal(assessment.saving).mul(years)),
+ const {years,total}=psebTermComparison(assessment.saving,fromYear);
+ return {years,total,
   note:years
    ?`At this year's base, over the ${years} tax year${years===1?'':'s'} the 0.25% rate is legislated to run (through TY${CONCESSION_THROUGH}). Your base will change; this is arithmetic on today's figures, not a forecast.`
    :`The 0.25% rate is legislated through TY${CONCESSION_THROUGH}. Nothing is assumed beyond it.`};

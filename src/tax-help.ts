@@ -13,7 +13,7 @@ const definitions={
  'tax-return':['A Filing Pack is a worksheet for preparing and reviewing your return. Downloading a pack does not submit anything to FBR or IRIS.','Filing Pack return tayyar aur review karne ki worksheet hai. Pack download karne se FBR ya IRIS mein kuch submit nahin hota.','فائلنگ پیک گوشوارہ تیار کرنے اور جانچنے کی ورک شیٹ ہے۔ اسے ڈاؤن لوڈ کرنے سے FBR یا IRIS میں کچھ جمع نہیں ہوتا۔'],
  'business-expense':['A work expense is not automatically an allowed tax deduction. Record the business-use share and evidence, then review deductibility under the selected rules.','Har work expense khud-ba-khud tax deduction nahin banta. Business-use hissa aur evidence record karein, phir rules ke mutabiq review karein.','ہر کاروباری خرچ خودبخود قابلِ کٹوتی نہیں بنتا۔ کاروباری استعمال اور ثبوت درج کر کے متعلقہ قواعد کے تحت جانچ کریں۔']
 } as const;
-export function answerTerm(term:AssistantRoute['term'],language:ChatMessage['language']){if(term==='none')return '';const texts=definitions[term];return reply(language,texts[0],texts[1],texts[2]);}
+export function answerTerm(term:AssistantRoute['term'],language:ChatMessage['language']){if(term==='none')return '';const texts=definitions[term];const held=['withholding','tax-year','pseb','iris','tax-return','business-expense'].includes(term);return reply(held?'en':language,texts[0],texts[1],texts[2]);}
 export function detectTerm(message:string):AssistantRoute['term']{
  if(/iris|آئی رس|code kya|code.*export/i.test(message))return 'iris';
  if(!/what|mean|explain|kya|matlab|samjha|کیا|مطلب|فرق/i.test(message))return 'none';

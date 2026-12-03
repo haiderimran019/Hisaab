@@ -8,6 +8,11 @@ compatibility_date = "2025-09-01"
 # ADMIN_TOKEN sends no mail, reads no documents, accepts no Google sign-in, and
 # still works.
 [vars]
+AI_ENABLED = "false"
+AI_MONTHLY_USD = "40"
+AI_USER_MESSAGES = "30"
+AI_PROVIDER_NAME = "Google Gemini (paid API)"
+# AI_KEY is a server secret. Paid billing/terms/price review remain unconfirmed.
 # Where the app is served from. Several origins may be given, comma separated.
 ALLOWED_ORIGIN = "https://haiderimran019.github.io"
 # Where /v1/confirm and /v1/unsubscribe live, for the links inside emails.

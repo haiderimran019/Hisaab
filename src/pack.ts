@@ -1,3 +1,5 @@
+import {irisWorksheetReferences,IRIS_MAP_VERSION} from './iris';
+import {jurisdictionSnapshot} from './jurisdictions';
 /* The Filing Pack: the thing a paying customer actually receives.
    One document a practitioner can review without asking for anything else, or that
    the customer can sit beside IRIS and type from.
@@ -9,6 +11,8 @@
       never made to look finished by hiding a difference. */
 import Decimal from 'decimal.js';
 import {estimate,reconcile,readiness,receiptMath,expenseMath,inYear,sum,money,escapeHTML as h,RULE_VERSION,SOURCES,type Workspace} from './core';
+import {prefile,rejectedImportRows} from './prefile';
+import {receiptGaps} from './receipt-gaps';
 import type {ReviewStatus} from './review';
 
 export type PackExtras={digest?:string;review?:ReviewStatus};
@@ -20,6 +24,7 @@ const catLabel:Record<string,string>={'it-export':'IT / IT-enabled export','serv
 export function filingPack(w:Workspace,year:number,planLabel:string,extras:PackExtras={}){
  const e=estimate(w,year);
  const state=readiness(w,year);
+ const prefileReport=prefile(w,year);
  const receipts=w.receipts.filter(r=>inYear(r.date,year));
  const expenses=w.expenses.filter(x=>inYear(x.date,year));
  const accounts=w.accounts.map(a=>reconcile(w,a.id));
@@ -39,7 +44,7 @@ export function filingPack(w:Workspace,year:number,planLabel:string,extras:PackE
  }).filter(Boolean) as {key:string;label:string;count:number;grossPkr:number;feesPkr:number;withheldPkr:number;netPkr:number;taxBasePkr:number}[];
 
  const checklist=[
-  {item:'Bank statements covering the whole tax year for every account used for work',done:accounts.length>0&&accounts.every(a=>a.confirmed)},
+  {item:'Bank statements covering the whole tax year for every account used for work',done:accounts.length>0&&accounts.every(a=>a.confirmed)&&w.accounts.every(a=>a.periodStart<=`${year-1}-07-01`&&a.periodEnd>=`${year}-06-30`)},
   {item:'Every imported statement line classified',done:state.pending===0},
   {item:'Each account reconciles to its closing balance',done:accounts.length>0&&accounts.every(a=>a.balanced)},
   {item:'Export receipts marked as realized through an authorized dealer',done:receipts.filter(r=>['it-export','service-export'].includes(r.category)).every(r=>r.banking)},
@@ -52,7 +57,7 @@ export function filingPack(w:Workspace,year:number,planLabel:string,extras:PackE
  ];
 
  const data={
-  pack:'hisaab-filing-pack',packVersion:1,ruleVersion:RULE_VERSION,
+  pack:'hisaab-filing-pack',packVersion:1,ruleVersion:RULE_VERSION,irisMapVersion:IRIS_MAP_VERSION,irisReferences:irisWorksheetReferences(year),
   generatedAt:new Date().toISOString(),taxYear:year,period:`1 July ${year-1} to 30 June ${year}`,
   plan:planLabel,
   preparedFor:w.profile.name||'(name not entered)',
@@ -62,15 +67,16 @@ export function filingPack(w:Workspace,year:number,planLabel:string,extras:PackE
    name:extras.review.payload.name,registration:extras.review.payload.registration,
    reviewedOn:extras.review.payload.reviewedOn,note:extras.review.payload.note
   }:null,
-  readiness:state,accounts,byCategory,
+  readiness:state,prefile:prefileReport,accounts,byCategory,
   estimate:e,
   profile:w.profile,
+  ...(w.jurisdictions?{jurisdictions:jurisdictionSnapshot(w.jurisdictions,year,[...receipts,...expenses].map(r=>r.id))}:{}),
   receipts:receipts.map(r=>{const m=receiptMath(r);
-   return {...r,grossPkr:m.gross,feesPkr:m.fees,withheldPkr:m.withheld,netPkr:m.net,sources:sourceFor(r.id)};}),
+   return {...r,grossPkr:m.gross,feesPkr:m.fees,withheldPkr:m.withheld,netPkr:m.net,gaps:receiptGaps(r),sources:sourceFor(r.id)};}),
   expenses:expenses.map(x=>({...x,receipt:undefined,businessCostPkr:expenseMath(x),attachment:x.receipt?x.receipt.name:''})),
   statementSummary:w.accounts.map(a=>({account:a.label,lines:w.lines.filter(l=>l.accountId===a.id).length,
-   batches:w.batches.filter(b=>b.accountId===a.id).map(b=>({file:b.filename,importedAt:b.importedAt,rows:b.rowCount,imported:b.imported,digest:b.digest}))})),
-  unresolvedLines:w.lines.filter(l=>l.status==='pending').map(l=>({date:l.date,description:l.description,amount:l.amount,account:w.accounts.find(a=>a.id===l.accountId)?.label??'',row:l.row})),
+   batches:w.batches.filter(b=>b.accountId===a.id).map(b=>({file:b.filename,importedAt:b.importedAt,rows:b.rowCount,imported:b.imported,digest:b.digest,rejected:rejectedImportRows(w,b),issues:b.issues??null,issueReview:b.issueReview??null}))})),
+  unresolvedLines:w.lines.filter(l=>l.status==='pending').map(l=>({jurisdictions:l.jurisdictions,date:l.date,description:l.description,amount:l.amount,account:w.accounts.find(a=>a.id===l.accountId)?.label??'',row:l.row})),
   checklist,
   boundaries:[
    'Produced by software from records the customer entered or confirmed. It is not a tax return and not professional advice.',
@@ -82,7 +88,7 @@ export function filingPack(w:Workspace,year:number,planLabel:string,extras:PackE
   sources:SOURCES
  };
 
- const statusClass=state.ready?'ok':'warn';
+ const statusClass=state.ready&&prefileReport.fileable?'ok':'warn';
  const html=`<div class="invoice-paper pack">
   <div class="pack-head">
    <div><h1>Filing Pack</h1><p>${h(data.preparedFor)} · Tax year ${year} · ${h(data.period)}</p></div>
@@ -98,9 +104,11 @@ export function filingPack(w:Workspace,year:number,planLabel:string,extras:PackE
    <p class="pack-note">The certificate is signed and tied to this pack's fingerprint, so it cannot be moved to a pack with different figures. It confirms that the holder of that reviewing key signed off these numbers. It is not an FBR approval, not a guarantee, and Hisaab does not verify the reviewer's registration itself.</p></section>`
    :extras.review?.state==='stale'?`<section class="pack-block warn"><h2>This review no longer matches these figures</h2><p>${h(extras.review.reason)}</p></section>`:''}
 
+  <section class="pack-block"><h2>Pre-filing checks</h2><p>${h(prefileReport.verdict)}</p>${prefileReport.findings.map(f=>`<div><h3>${f.severity==='stop'?'STOP':'LOOK'} · ${h(f.title)}</h3><p>${h(f.detail)}</p><small>${h(f.law)} · Review in ${h(f.page)}</small></div>`).join('')}</section>
+
   <section class="pack-block ${statusClass}">
-   <h2>${state.ready?'Nothing is unexplained in these records':'Resolve these before anyone relies on this pack'}</h2>
-   ${state.blockers.length?`<ul>${state.blockers.map(b=>`<li>${h(b)}</li>`).join('')}</ul>`:'<p>Every imported line is classified and every account reconciles to its closing balance.</p>'}
+   <h2>${state.ready&&prefileReport.fileable?'No automated stop in these records; practitioner review remains':'Resolve these before anyone relies on this pack'}</h2>
+   ${state.blockers.length?`<ul>${state.blockers.map(b=>`<li>${h(b)}</li>`).join('')}</ul>`:prefileReport.stops.length?'<p>Statement totals may reconcile while evidence or import issues remain. Read the pre-filing findings above.</p>':'<p>Every imported line is classified and each account reconciles. Read the remaining practitioner review items.</p>'}
    ${state.notes.length?`<p class="pack-note">Also worth knowing: ${state.notes.map(h).join(' ')}</p>`:''}
   </section>
 
@@ -143,6 +151,7 @@ export function filingPack(w:Workspace,year:number,planLabel:string,extras:PackE
    ${data.unresolvedLines.slice(0,120).map(l=>`<tr><td>${h(l.account)}</td><td>${l.row}</td><td>${h(l.date)}</td><td>${h(l.description)}</td><td>${fmt(money(l.amount))}</td></tr>`).join('')}
    </tbody></table>${data.unresolvedLines.length>120?`<p class="pack-note">${data.unresolvedLines.length-120} further lines are in the JSON export.</p>`:''}</section>`:''}
 
+  ${data.irisReferences.length?`<section class="pack-block"><h2>TY${year} printed-form references — traced, not verified</h2><p>Confirm in IRIS before filing. Reference rows only; amounts are not allocated automatically. Wealth figures require your complete personal records.</p><table><thead><tr><th>Code</th><th>Description as printed</th><th>Form section</th><th>Source</th></tr></thead><tbody>${data.irisReferences.map(r=>`<tr><td>${h(r.code)}</td><td>${h(r.description)}</td><td>${h(r.section)}</td><td>SRO ${h(r.sro.number)} · ${h(r.sro.date)} · PDF p.${r.sro.page}<br>${h(r.sro.url)}#page=${r.sro.page}</td></tr>`).join('')}</tbody></table></section>`:''}
   <section class="pack-block"><h2>Document checklist</h2>
    <ul class="pack-check">${checklist.map(c=>`<li>${c.done?'☑':'☐'} ${h(c.item)}${(c as {manual?:boolean}).manual?' <small>(check yourself — Hisaab cannot confirm this)</small>':''}</li>`).join('')}</ul></section>
 

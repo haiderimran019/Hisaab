@@ -1,35 +1,11 @@
-/* Where each Hisaab figure goes in IRIS.
-
-   This is the file that decides whether Hisaab saves anybody an afternoon. A
-   freelancer who knows their export tax base still has to find the box in IRIS
-   that wants it, and that is where the hours go. Bookkeeping named after the
-   return is the whole point of the product.
-
-   ──────────────────────────────────────────────────────────────────────────
-   READ THIS BEFORE FILLING ANYTHING IN
-
-   Every `code` and `irisLabel` below is **empty on purpose**, and no build may
-   ship them invented. A wrong field code does not produce a wrong screen; it
-   produces a figure filed in the wrong place, which is a misdeclaration with
-   the customer's name on it. The sections of law are safe to state — they come
-   from docs/TAX-RULES.md, which was checked against the Ordinance — but a code
-   is only ever correct if a person read it off a real return.
-
-   To fill one in: open IRIS, start (do not submit) a return for the right tax
-   year and taxpayer type, navigate to `irisPath`, and copy the field's code and
-   its label **exactly as IRIS prints them**, then set `verified:true` and put
-   the exact source in `source` (IRIS screen or FBR return form SRO …), the date in `checkedOn`, and your name in `checkedBy`. `npm run iris` regenerates the
-   worksheet in docs/, and `npm run iris:check` fails if the two disagree.
-
-   `irisPath` is a pointer written from the structure of the return, to tell you
-   where to look. It is not itself a verified fact, and nothing in the app shows
-   it to a customer as one.
-   ────────────────────────────────────────────────────────────────────────── */
+/* IRIS map: unverified pointers, traced final-SRO reference rows and verified
+   live destinations. Tracing proves a printed code, not its applicability to a
+   user's records or the live IRIS screen. Never promote a trace automatically. */
 
 /** Bumped whenever a code changes, so a Filing Pack can say which map produced
     it. The `.draft` suffix is removed only when every required field is
     verified — `irisStatus()` is what decides that, not a human editing this. */
-export const IRIS_MAP_VERSION='IRIS-TY2026-TY2027.provenance-v2.draft';
+export const IRIS_MAP_VERSION='IRIS-TY2026-TY2027.provenance-v3-traced.draft';
 
 export type IrisForm=
  |'Return of Income — individual'      // s.114
@@ -38,7 +14,13 @@ export type IrisForm=
  |'Wealth statement'                   // s.116
  |'Registration / profile';            // NTN, filer status, business profile
 
+export type IrisState='unverified'|'traced'|'verified';
+export type IrisSroCitation={number:string;date:string;url:string;page:number;sha256:string};
 export type IrisField={
+ state:IrisState;
+ sro?:IrisSroCitation;
+ formSection?:string;
+ relatedFields?:string[];
  taxYear:number;
  source:string;
  checkedOn:string;
@@ -73,8 +55,8 @@ export type IrisField={
 };
 
 type IrisTemplate=Omit<IrisField,'taxYear'>;
-const F=(f:Omit<IrisTemplate,'irisLabel'|'code'|'verified'|'transcribedBy'|'source'|'checkedOn'|'checkedBy'>):IrisTemplate=>
- ({...f,irisLabel:'',code:'',verified:false,transcribedBy:'',source:'',checkedOn:'',checkedBy:''});
+const F=(f:Omit<IrisTemplate,'irisLabel'|'code'|'verified'|'transcribedBy'|'source'|'checkedOn'|'checkedBy'|'state'>):IrisTemplate=>
+ ({...f,state:'unverified',irisLabel:'',code:'',verified:false,transcribedBy:'',source:'',checkedOn:'',checkedBy:''});
 
 const IRIS_TEMPLATES:IrisTemplate[]=[
 
@@ -199,15 +181,72 @@ const IRIS_TEMPLATES:IrisTemplate[]=[
   note:'Filing the return is itself one of the conditions for s.154A final-tax treatment, which is why Hisaab asks the filer to confirm it rather than assuming it.'}),
 ];
 
-export const IRIS_FIELDS:IrisField[]=IRIS_TEMPLATES.flatMap(f=>f.years.map(taxYear=>({...f,taxYear})));
+/** Final notification PDF, directly downloaded from FBR; PDF page numbers are
+    one-based physical pages (including its notification cover). No draft rows. */
+export const TY2026_RETURN_SRO={number:'1495(I)/2026',date:'2026-09-02',url:'https://download1.fbr.gov.pk/SROs/2026921792446743SRO1495.pdf',sha256:'7a5d900fcfb08213e35e9441a126de827811af6f6c7ffbc3745acf91ad069234'} as const;
+const trace=(id:string,code:string,description:string,form:IrisForm,section:string,page:number,relatedFields:string[],law:string):IrisField=>({
+ id:'sro-'+id,taxYear:2026,years:[2026],state:'traced',verified:false,
+ code,irisLabel:description,label:description,form,formSection:section,irisPath:section,
+ figure:'declaration',required:false,law,relatedFields,
+ source:'FBR return form SRO '+TY2026_RETURN_SRO.number,
+ sro:{...TY2026_RETURN_SRO,page},checkedOn:'',checkedBy:'',transcribedBy:'',
+ note:'Printed-form reference only. Confirm in IRIS before filing. No Hisaab amount is assigned automatically; tax regime, columns and applicability need review.'
+});
+// These rows were read from the rendered official PDF, not its unreliable OCR.
+// Multiple s.153 rows are intentional: paidLocal is not allocated among them.
+export const IRIS_TRACED_ROWS:IrisField[]=[
+ trace('154a-it','64060290','Export of IT/ITeS Services u/s 154A @ 0.25%','Final / fixed tax schedule','Business → Tax Deduction → Final Tax',15,['it-export-base','export-tax','export-withheld'],'s.154A'),
+ trace('154a-services','64060285','Export of services u/s 154A @1%','Final / fixed tax schedule','Business → Tax Deduction → Final Tax',15,['service-export-base','it-export-base','export-tax','export-withheld'],'s.154A'),
+ trace('153-service-05','64060151','Payment for Services u/s 153(1)(b) @0.5%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-service-1','64060152','Payment for Services u/s 153(1)(b) @1%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-service-15','64060153','Payment for Services u/s 153(1)(b) @1.5%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-specified-2','64060555','Payment for Specified Services u/s 153(1)(b) @2%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-it-4','64060158','Payment for IT/IT-enabled service u/s 153(1)(b) @4%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-specified-6','64060162','Payment for specified Services u/s 153(1)(b) @6%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-service-15pct','64060186','Payment for Services u/s 153(1)(b) @15%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-service-8','64060156','Payment for Services u/s 153(1)(b) @8%','Adjustable tax / tax already paid','Business → Tax Deduction → Minimum Tax',17,['domestic-withheld'],'s.153(1)(b)'),
+ trace('153-clause42','64060116','Payment for Services u/s 153(1)(b) @8% u/c (42) of Part IV of Second Schedule','Adjustable tax / tax already paid','Business → Tax Deduction → Adjustable Tax',14,['domestic-withheld'],'s.153(1)(b); Second Schedule Part IV clause (42)'),
+ trace('business-income','3000','Income / (Loss) from Business','Return of Income — individual','Business → Manufacturing/ Trading Items',7,['business-profit'],'s.18'),
+ trace('business-gross','3009','Gross Revenue (excluding Sales Tax, Federal Excise)','Return of Income — individual','Business → Manufacturing/ Trading Items',7,['domestic-turnover'],'s.18'),
+ trace('professional-fees','3101','Fee for Technical / Professional Services','Return of Income — individual','Business → Other Revenues',8,['domestic-turnover'],'s.18'),
+ trace('admin-expenses','3199','Management, Administrative, Selling & Financial Expenses','Return of Income — individual','Business → Admin, Selling & Financial Expenses',8,['business-expenses'],'ss.20–21'),
+ trace('accounting-profit','3200','Accounting Profit / (Loss)','Return of Income — individual','Business → Admin, Selling & Financial Expenses',8,['business-profit'],'s.18'),
+ trace('wealth-assets','7019','Total Assets','Wealth statement','116 - Wealth Statement → Personal Assets / Liabilities',38,['wealth-statement'],'s.116'),
+ trace('wealth-liabilities','7029','Total Liabilities','Wealth statement','116 - Wealth Statement → Personal Assets / Liabilities',38,['wealth-statement'],'s.116'),
+ trace('wealth-current','703001','Net Assets Current Year','Wealth statement','116 - Wealth Statement → Reconciliation of Net Assets',40,['wealth-statement'],'s.116'),
+ trace('wealth-previous','703002','Net Assets Previous Year','Wealth statement','116 - Wealth Statement → Reconciliation of Net Assets',40,['wealth-statement'],'s.116'),
+ trace('wealth-change','703003','Increase / Decrease in Assets','Wealth statement','116 - Wealth Statement → Reconciliation of Net Assets',40,['wealth-statement'],'s.116'),
+ trace('wealth-normal','7031','Income Declared as per Return for the year subject to Normal Tax','Wealth statement','116 - Wealth Statement → Reconciliation of Net Assets',40,['wealth-statement'],'s.116'),
+ trace('wealth-final','7033','Income Attributable to Receipts, etc. Declared as per Return for the year subject to Final / Fixed Tax','Wealth statement','116 - Wealth Statement → Reconciliation of Net Assets',40,['wealth-statement'],'s.116'),
+ trace('wealth-personal-expenses','7089','Personal Expenses','Wealth statement','116 - Wealth Statement → Reconciliation of Net Assets',40,['wealth-statement'],'s.116'),
+ trace('wealth-unreconciled','703000','Unreconciled Amount','Wealth statement','116 - Wealth Statement → Reconciliation of Net Assets',40,['wealth-statement'],'s.116'),
+];
+export const IRIS_FIELDS:IrisField[]=[...IRIS_TEMPLATES.flatMap(f=>f.years.map(taxYear=>({...f,taxYear}))),...IRIS_TRACED_ROWS];
 
 export function isVerifiedIrisField(f:IrisField){
  const validDate=/^\d{4}-\d{2}-\d{2}$/.test(f.checkedOn)&&Number.isFinite(Date.parse(f.checkedOn))&&new Date(f.checkedOn).toISOString().slice(0,10)===f.checkedOn;
- return f.verified&&!!f.code.trim()&&!!f.label.trim()&&!!f.irisLabel.trim()&&!!f.irisPath.trim()&&
+ return f.state==='verified'&&f.verified&&!!f.code.trim()&&!!f.label.trim()&&!!f.irisLabel.trim()&&!!f.irisPath.trim()&&
   (f.source==='IRIS screen'||/^FBR return form SRO \S/.test(f.source))&&validDate&&!!f.checkedBy.trim();
 }
+export function isTracedIrisField(f:IrisField){
+ const c=f.sro;
+ return f.state==='traced'&&!f.verified&&!!f.code.trim()&&!!f.irisLabel.trim()&&!!f.formSection?.trim()&&!!c&&
+  /^\d+\(I\)\/\d{4}$/.test(c.number)&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)&&Number.isFinite(Date.parse(c.date))&&
+  Number.isInteger(c.page)&&c.page>0&&/^https:\/\/download1\.fbr\.gov\.pk\/SROs\/[^?#]+\.pdf$/.test(c.url)&&/^[a-f0-9]{64}$/.test(c.sha256)&&
+  f.source==='FBR return form SRO '+c.number;
+}
 export function validateIrisMap(fields:IrisField[]=IRIS_FIELDS){
- for(const f of fields)if(f.verified&&!isVerifiedIrisField(f))throw Error(`TY${f.taxYear} ${f.id}: verified IRIS entries require code, label, source, checkedOn and checkedBy.`);
+ const seen=new Set<string>();
+ for(const f of fields){
+  const key=f.taxYear+':'+f.id;if(seen.has(key))throw Error('Duplicate IRIS entry '+key);seen.add(key);
+  if(!['unverified','traced','verified'].includes(f.state))throw Error(key+': invalid IRIS state.');
+  if((f.verified||f.state==='verified')&&!isVerifiedIrisField(f))throw Error(key+': verified IRIS entries require verified state, code, label, source, checkedOn and checkedBy initials.');
+  if(f.state==='traced'&&!isTracedIrisField(f))throw Error(key+': traced entries require final SRO number, date, official URL, PDF page, digest and form section.');
+  if(f.state==='unverified'&&(f.code||f.irisLabel))throw Error(key+': unverified entries cannot carry codes.');
+ }
+}
+export function irisWorksheetReferences(year:number,fields=IRIS_FIELDS){
+ return fields.filter(f=>f.taxYear===year&&isTracedIrisField(f)).map(f=>({id:f.id,state:'traced' as const,code:f.code,description:f.irisLabel,section:f.formSection!,sro:f.sro!,relatedFields:f.relatedFields??[],notice:'Confirm in IRIS before filing.'}));
 }
 
 /* ── What the app may and may not say about this map ──────────────────────── */
@@ -227,6 +266,7 @@ export function irisStatus(year?:number){
  return {
   total:fields.length,
   verified:verified.length,
+  traced:fields.filter(isTracedIrisField).length,
   required:required.length,
   missing:missing.map(f=>f.id),
   ready:missing.length===0,

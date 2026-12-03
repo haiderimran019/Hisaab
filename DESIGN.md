@@ -1,72 +1,39 @@
-# Visual contract
+# Hisaab visual contract — Muse-inspired local preview
 
-## Current direction — exact Muse messaging spec, 31 October 2026
+On 1 November 2026 the owner requested a Muse-inspired visual restyle only. `src/muse.css` supplies the current visual treatment over the existing shell: neutral light/dark surfaces, rounded messaging and document cards, pill controls, quiet navigation and a soft composer. It takes precedence over earlier geometry described below. Product behavior, four destinations, confirmation flows, IRIS states and calculations remain unchanged. This is a localhost review candidate, not a published release.
 
-The user-supplied specification in `docs/UX-REDESIGN.md` replaces every earlier
-design plan. The current correction batch is awaiting user approval. It includes
-the shared screen audit, Filing Pack document and the additionally requested
-Analysis module with local chat routing. Review proposals only open records;
-financial save proposals and record undo remain in slice 4. The complete updated
-11-slice order is in docs/UX-REDESIGN.md. Do not advance without approval.
+## Identity and tokens
 
-## Reference dark palette
+`src/tokens.css` is the palette and scale source. Existing property names are compatibility aliases. Keep the round cream/brown ح mark and existing brand hue. Light action accent is #2563eb; dark uses the same hue at #86aeff for readable contrast. Canvas is neutral #f6f6f4 in light mode and #181818 in dark. Text, action, focus, semantic and paper roles are separate. Five chart roles remain distinct from the action accent. Green is reserved for confirmed states, not every money amount.
 
-All colours live in `src/tokens.css`. Existing names such as `--line`, `--ink`,
-`--muted` are compatibility aliases, not retained palettes.
+`npm run contrast:check` checks text/action contrast and chart-to-canvas contrast in both themes. It does not replace visual colour-vision-deficiency review. The updated neutral palette is pending owner review.
 
-| Role | Dark reference | Derived light |
-| --- | --- | --- |
-| `--bg` | `#141515` | `#f7f8f7` |
-| `--surface` | `#1e2020` | `#ffffff` |
-| `--surface-raised` | `#272a2a` | `#eff2f0` |
-| `--border` | `#34383a` | `#d7dcda` |
-| `--border-soft` | `#2e3133` | `#e5e9e7` |
-| `--text` | `#f3f3ef` | `#202624` |
-| `--text-muted` | `#a8adaa` | `#58635d` |
-| `--accent` | `#2563eb` | `#2563eb` |
-| `--money-in` | `#7bd69a` | `#237a43` |
-| `--alert` | `#e8bd68` | `#815507` |
-| `--alert-surface` | `#221f17` | `#fff8e8` |
-| `--alert-border` | `#5a4a2a` | `#d8bd84` |
-| `--avatar-bg` | `#e9dcc4` | `#e9dcc4` |
-| `--avatar-ink` | `#3a2e1e` | `#3a2e1e` |
+## Type, figures and copy
 
-Dark is the reference theme. Follow the device by default and preserve an
-explicit saved override. Accent controls use white text. Incoming money and
-savings alone use green; unresolved records use the attention roles. Stronger
-control-boundary and focus roles support WCAG AA without thick decorative lines.
+Self-hosted Figtree Latin 400–600 is the UI and display face. Self-hosted IBM Plex Mono 400 supplies figures, with tabular numerals. Urdu uses system glyph fallback; native-script typography and translations still require review. Font fallback metrics have not yet been normalized.
 
-Figtree is self-hosted from `@fontsource-variable/figtree`, weights 400/500/600/700,
-for UI, headings and codes. Remove Poppins, serif and monospace dependencies. The
-avatar is a round beige badge containing ح, not character artwork. System font
-fallback supplies Urdu glyphs not covered by Figtree.
+Rem scale: caption .75, small .875, body 1, headline 1.125, large 1.5, hero 2. Financial prose uses at least 1rem; captions cannot carry essential instructions. Money uses `src/format.ts`: currency code, thin space, Pakistani grouping, two decimals consistently, true minus. Civil dates use D Mon YYYY; timestamps identify Pakistan time. Formatting never changes stored values.
 
-- Bubbles: 20px, with a 6px tail corner. Cards: 20px. Small items: 12px.
-- Chips and buttons: fully rounded. Tap targets: at least 44px.
-- Spacing scale: 4 / 8 / 12 / 16 / 20 / 24px.
-- Hairline borders only. No shadows or gradients. Respect reduced motion.
-- Keep the 720px centered desktop column and responsive phone layout.
-- Keep the UI concise. Financial sources, eligibility gates and estimate limits
-  must remain reachable; avoid repetitive explanatory copy.
+English is the default. Roman Urdu catalogue is lazy-loaded, with unreviewed tax/legal copy held in English. Not all legacy UI strings are catalogued yet. `plain:check` checks authored labels and glossary use; imported/user text is never rewritten.
 
-`style.css` owns controls/forms/records, `studio.css` composition, `print.css`
-print layout. Financial functions are unchanged. The PDF document uses the
-existing Filing Pack data, generated locally by a pinned, lazy-loaded library.
-The shared header is menu · title · new chat. Theme belongs only in Settings.
-The composer is pinned on every screen. Show warnings as neutral text with an
-amber icon and action; no nested cards or main-screen accordions.
+## Composition and interactions
 
-## Gate
+Four destinations: Money, Tax, Pack, Settings. Chat and Add are layers, not destinations. Desktop uses a persistent rail and a right context panel; phones use bottom navigation, reserved composer space and sheets. Content column is approximately 720px. Money defaults to Statements on desktop and Income on phones.
 
-Run npm test and npm run build. Capture Home, active chat, review proposal,
-Filing Pack, Statements, Tax, Sidebar and Settings at 1440px desktop and 390px
-phone widths in light and dark. Audit Income, Expenses, Invoices and Privacy too.
-Check fonts, exact dark roles, contrast, targets, overflow, one primary action,
-actionable warnings and the absence of old colours. Stop for user approval.
+Spacing: 4/8/12/16/20/24px. Radii: 14/22/28px with a 6px bubble tail; buttons, tabs and the composer use pill shapes. Tap targets at least 44px, visible focus and equivalent labelled buttons for gestures. Do not require a swipe to use a feature. Sheets trap keyboard focus and support Escape and a close button. Return-focus behavior needs further review.
 
-Money, tax, encryption and reconciliation logic must not change. Every later
-record proposal requires user confirmation. No cloud AI, keys or paid models.
+Income is a table on desktop and two-line rows on phones. Records stay reachable from cards and charts. Chart drill-down filters the actual list and provides a clear reset. Charts have an accessible table alternative. Sources open the context panel or phone sheet. Financial changes require explicit confirmation. Delete Undo is bounded and conflict-aware.
 
-## Connected settings update
+## Motion and layers
 
-The owner authorized full-product work and accepted the previous browser checks. Account/company selection, privacy previews and reminder controls use the existing tokens and small Settings surfaces. The round ح avatar is also used in the PWA/notification assets. Notifications outside the app use OS typography. Company switching pauses sync and does not silently replace local books.
+120ms feedback, 200ms panels, 300ms charts, easing token. Reduced motion disables nonessential animation. Layer tokens order header, navigation, composer, sheet, dialog and toast. Keyboard viewport and measured navigation/composer heights reserve phone content space. Physical Android/Safari gesture and keyboard checks remain necessary.
+
+## Safety and verification
+
+No UI rewrite may alter money, tax, encryption or reconciliation results. Statement text is data, never instructions. Local deterministic tools supply all figures; proposed changes require user action. Hosted Gemini remains disabled. Confirmed memories and jurisdiction labels stay inside the encrypted vault. Server access is company-scoped, never province-scoped over a single opaque ciphertext.
+
+Run `npm test`, `npm run test:service`, `npm run build`, `npm run test:interactions` and `npm run test:a11y`. Build includes plain-language, contrast, release-graph, 200KiB initial-shell and 108 viewport/theme/locale overflow checks. Passing checks establish a local review candidate, not production readiness.
+
+## Muse restyle verification
+
+Visual changes are limited to tokens, `src/muse.css`, and its stylesheet import. Hero figures use Figtree with tabular numerals; detailed figures keep the existing monospace. No business, tax, auth, storage or navigation behavior is changed. Tests/build, contrast, responsive checks, source interactions and accessibility must pass before review.

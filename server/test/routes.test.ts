@@ -81,7 +81,7 @@ async function activeReviewer(store:Store,contactEmail='reviewer@firm.pk'){
    are still asserted on: nothing from the payload may come back out of them.
    A new route only lands in this set deliberately — leave it out and the
    assertion below demands the allow-list refusal like everywhere else. */
-const NO_JSON_BODY=new Set([
+const NO_JSON_BODY=new Set(['/v1/assistant',
  '/v1/admin/purge','/v1/portal/signout','/v1/portal/resend','/v1/unsubscribe']);
 
 const LEAKS={income:4203631,client:'Orbit Labs',taxDue:10750.98,

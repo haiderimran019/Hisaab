@@ -1,0 +1,86 @@
+/* Muse-inspired local visual preview. No routing, record or calculation changes. */
+.phase2-shell{font-weight:400}
+.phase2-shell .topbar{border-bottom:0;background:var(--bg);padding-inline:var(--space-5)}
+.topbar .screen-title{font-weight:500;letter-spacing:-.02em}
+.topbar>.icon-btn{border-radius:var(--radius-pill);background:var(--surface-raised);width:44px;height:44px}
+.phase2-shell h1{font-size:clamp(1.6rem,3vw,2rem);font-weight:500;line-height:1.2;letter-spacing:-.035em}
+.phase2-shell h2{letter-spacing:-.015em}
+.phase2-shell .screen-context{margin-bottom:var(--space-5)}
+.phase2-shell .year-chip{font-family:var(--font-ui);border-radius:var(--radius-pill);background:var(--surface-raised);padding-inline:var(--space-3)}
+.phase2-shell .money-hero{gap:var(--space-3);padding-top:var(--space-4);padding-bottom:var(--space-5)}
+.phase2-shell .hero-figure{font-family:var(--font-ui);font-size:clamp(2rem,4vw,2.75rem);font-weight:500;letter-spacing:-.035em;line-height:1.25;font-variant-numeric:tabular-nums}
+.phase2-shell .btn{border-radius:var(--radius-pill);font-weight:500;min-height:48px;padding-inline:var(--space-5)}
+.phase2-shell .btn.secondary{border-color:transparent;background:var(--surface-raised)}
+.phase2-shell .icon-btn{border-radius:var(--radius-pill)}
+.phase2-shell .tabs{gap:var(--space-1);border:0;background:transparent;margin-block:var(--space-5)}
+.phase2-shell .tab{min-height:44px;border:0;border-radius:var(--radius-pill);padding:var(--space-2) var(--space-4)}
+.phase2-shell .tab.active{background:var(--surface-raised);color:var(--text);border:0}
+.phase2-shell .tab-count{font-size:var(--text-caption)}
+.phase2-shell .search,.phase2-shell select,.phase2-shell .field input,.phase2-shell .field textarea{border-radius:var(--radius-md)}
+.phase2-shell .record-filters{gap:var(--space-2)}
+.phase2-shell .records-toolbar{margin-bottom:var(--space-5)}
+.phase2-shell .record-list{border:0;background:transparent;padding:0}
+.phase2-shell .record-row{padding-block:var(--space-5)}
+.phase2-shell .primary-rail{background:var(--bg);border-color:transparent}
+.primary-rail>button{border-radius:var(--radius-pill);color:var(--text-muted)}
+.primary-rail>button[aria-current]{background:var(--surface-raised);color:var(--text)}
+.primary-rail .rail-identity .brand-mark{width:36px;height:36px;font-size:25px}
+.phase2-shell .context-panel{background:var(--bg);border-color:var(--border-soft)}
+.phase2-shell .context-panel.is-expanded{border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.context-heading{padding-inline:var(--space-5);border-color:transparent}
+.context-heading .chat-toggle{gap:var(--space-2);font-weight:500}
+.context-heading .chat-toggle>svg{display:none}
+.phase2-shell .context-body{padding:var(--space-5);scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.phase2-shell .composer-dock{padding:var(--space-3) var(--space-4);background:var(--bg)}
+.phase2-shell .composer{border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--surface-raised);padding:var(--space-1);gap:0}
+.phase2-shell .composer input{background:transparent;padding-inline:var(--space-2)}
+.phase2-shell .send-button{width:44px;height:44px;border-radius:var(--radius-pill)}
+.phase2-shell .composer .icon-btn{width:44px;height:44px;color:var(--text-muted)}
+.phase2-shell .context-body .assistant-message{display:flex;gap:var(--space-2);align-items:flex-start;margin-bottom:var(--space-5)}
+.context-body .assistant-message>.brand-mark{width:28px;height:28px;font-size:20px;flex-shrink:0;margin-top:var(--space-1)}
+.context-body .assistant-content{min-width:0;flex:1}
+.phase2-shell .assistant-bubble{padding:var(--space-4);border:0;border-radius:var(--radius-bubble) var(--radius-bubble) var(--radius-bubble) var(--radius-tail);background:var(--message-in);line-height:1.55}
+.phase2-shell .user-message{background:var(--message-out);color:var(--message-out-ink);border-radius:var(--radius-bubble) var(--radius-bubble) var(--radius-tail) var(--radius-bubble);padding:var(--space-3) var(--space-4);max-width:85%;margin-left:auto;line-height:1.55}
+.phase2-shell .tool-card,.phase2-shell .proposal-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:var(--space-4);margin-top:var(--space-3)}
+.phase2-shell .tool-card .tool-figure{font-family:var(--font-ui);font-size:var(--text-xl);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.phase2-shell .source-card summary{font-size:var(--text-caption);color:var(--text-muted)}
+.phase2-shell .source-chip{border-radius:var(--radius-pill);border-color:var(--border-soft);background:var(--surface-raised);min-height:44px;padding-inline:var(--space-3)}
+.context-prompts{gap:var(--space-3)}
+.context-prompts .source-chip{border:0;padding:var(--space-4);border-radius:var(--radius-md);font-size:var(--text-sm)}
+.phase2-shell .document-card{background:var(--surface-raised);border:0;border-radius:var(--radius-lg);padding:var(--space-3);overflow:hidden}
+.phase2-shell .document-preview{border:1px solid var(--paper-line);border-radius:var(--radius-md);margin:0;padding:var(--space-5)}
+.phase2-shell .document-preview h1{font-size:1.65rem}
+.phase2-shell .document-file{padding:var(--space-5) var(--space-2)}
+.phase2-shell .document-actions{padding:0;gap:var(--space-2);display:grid;justify-items:stretch}
+.phase2-shell .document-actions .btn{width:100%;justify-self:stretch}
+.phase2-shell .document-actions .btn.secondary{background:var(--surface)}
+.phase2-shell .document-tags{gap:var(--space-2)}
+.phase2-shell .document-tags span{border-color:var(--paper-line);border-radius:var(--radius-pill)}
+.phase2-shell .warning-row{padding:var(--space-2) 0;margin-bottom:var(--space-3);font-size:var(--text-sm)}
+.phase2-shell .warning-action{border-radius:var(--radius-pill);padding-inline:var(--space-4);background:transparent}
+.phase2-shell .tax-answer{background:var(--surface-raised);border:0;border-radius:var(--radius-lg);padding:var(--space-5)}
+.phase2-shell .tax-answer .answer-amount{font-family:var(--font-ui);font-weight:500;letter-spacing:-.03em}
+.phase2-shell .settings-home{display:grid;gap:var(--space-4)}
+.phase2-shell .settings-links{border:0;gap:var(--space-2)}
+.phase2-shell .settings-links>button{border:0;border-radius:var(--radius-md);background:var(--surface-raised);padding:var(--space-4)}
+.phase2-shell .settings-status{border:0;border-radius:var(--radius-md);background:var(--surface-raised);padding:var(--space-4)}
+.phase2-shell .drawer,.phase2-shell .sidebar{border-radius:var(--radius-lg);background:var(--bg)}
+.drawer .btn,.sidebar .btn{border-radius:var(--radius-pill)}
+.sidebar .records-grid button{border-radius:var(--radius-md)}
+@media(min-width:1024px){
+ .phase2-shell{grid-template-columns:minmax(0,1fr) 380px;padding-left:144px;padding-right:var(--space-4)}
+ .phase2-shell .primary-rail{width:144px;padding-inline:var(--space-2)}
+ .phase2-shell main{max-width:720px;padding:var(--space-6);margin-top:0}
+ .phase2-shell .context-panel{height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);margin-top:var(--space-4);top:var(--space-4);border:1px solid var(--border-soft);border-radius:var(--radius-lg);overflow:hidden}
+ .phase2-shell .context-panel.is-expanded{height:calc(100dvh - 32px);border-radius:var(--radius-lg)}
+ .phase2-shell .context-heading{border:0;min-height:56px}
+ .phase2-shell .composer-dock{padding:var(--space-4)}
+}
+@media(max-width:767px){
+ .phase2-shell main{padding-inline:var(--space-5)}
+ .phase2-shell .primary-rail{padding-inline:var(--space-3)}
+ .phase2-shell .topbar{padding-inline:var(--space-4)}
+ .phase2-shell .document-card{padding:var(--space-3)}
+ .phase2-shell .document-preview{padding:var(--space-4)}
+ .phase2-shell .context-body .assistant-message{gap:var(--space-2)}
+}

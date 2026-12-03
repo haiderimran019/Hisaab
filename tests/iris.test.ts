@@ -16,12 +16,12 @@ import {demo} from '../src/demo.ts';
 
 test('no field claims a code it has not had transcribed', () => {
  for(const f of IRIS_FIELDS){
-  if(!f.verified){
+  if(f.state==='unverified'){
    assert.equal(f.code,'',`${f.id} is unverified but carries a code`);
    assert.equal(f.irisLabel,'',`${f.id} is unverified but carries an IRIS label`);
   }
   // And the reverse: a code may not appear without somebody's name against it.
-  if(f.code||f.irisLabel){
+  if(f.state==='verified'){
    assert.equal(f.verified,true,`${f.id} has a code but is not marked verified`);
    assert.ok(f.transcribedBy.trim(),`${f.id} has a code but nobody is named for it`);
   }
@@ -40,7 +40,7 @@ test('the map calls itself a draft for exactly as long as it is one', () => {
 
 test('an unverified field yields a pointer and a reason, never a code', () => {
  for(const f of IRIS_FIELDS.filter(f=>!f.verified)){
-  const d=irisDestination(f.id)!;
+  const d=irisDestination(f.id,f.taxYear)!;
   assert.equal(d.known,false,f.id);
   assert.ok(!('code' in d),`${f.id} leaked a code field`);
   assert.equal(d.path,'',`${f.id} must not present a draft IRIS path as verified`);
@@ -48,7 +48,7 @@ test('an unverified field yields a pointer and a reason, never a code', () => {
   assert.match(d.why,/not been transcribed/);
 
   // The sentence the pack prints must not contain anything code-shaped.
-  const line=irisGuidance(f.id);
+  const line=irisGuidance(f.id,f.taxYear);
   assert.match(line,/not yet confirmed/,f.id);
   assert.ok(!/field \d/.test(line),`${f.id} printed a field number`);
  }
@@ -138,7 +138,7 @@ test('the draft warning says what the map is for and what it is not', () => {
 
 test('every verified entry requires source, checkedOn and checkedBy; invalid claims fail the build guard',()=>{
  validateIrisMap();
- const f={...irisField('it-export-base')!,verified:true,code:'TEST-ONLY',irisLabel:'Synthetic test field',source:'IRIS screen',checkedOn:'2026-10-31',checkedBy:'test fixture'};
+ const f={...irisField('it-export-base')!,state:'verified' as const,verified:true,code:'TEST-ONLY',irisLabel:'Synthetic test field',source:'IRIS screen',checkedOn:'2026-10-31',checkedBy:'test fixture'};
  assert.equal(isVerifiedIrisField(f),true);
  for(const key of ['source','checkedOn','checkedBy'] as const)assert.throws(()=>validateIrisMap([{...f,[key]:''}]));
  assert.equal(irisDestination(f.id,2026,[f]),null);

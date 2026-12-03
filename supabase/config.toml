@@ -11,3 +11,7 @@ verify_jwt = false
 [functions.send-reminders]
 # GET exposes only a public VAPID key. POST requires a private dispatch token.
 verify_jwt = false
+
+[functions.account-delete]
+# Auth.getUser + own-account guard, then server-only Auth admin deletion.
+verify_jwt = false

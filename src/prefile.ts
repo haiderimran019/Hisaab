@@ -18,9 +18,11 @@
    a section you can read, and the list is deliberately finite: a checklist that
    cries wolf gets skipped, and a skipped checklist is worse than none. */
 import Decimal from 'decimal.js';
-import {estimate,receiptMath,inYear,money,type Workspace} from './core';
+import {estimate,receiptMath,inYear,money,reconcile,type Workspace} from './core';
 import {verifyBalances} from './statements';
 import {irisStatus,IRIS_DRAFT_WARNING} from './iris';
+
+export function rejectedImportRows(w:Workspace,b:Workspace['batches'][number]){return b.issues?b.issues.length:Math.max(0,b.skipped-w.lines.filter(l=>l.batchId===b.id&&l.status==='duplicate').length);}
 
 export type Severity='stop'|'look';
 
@@ -97,7 +99,7 @@ export function prefile(w:Workspace,year:number):PrefileReport{
  const broken=w.accounts.map(a=>{
   const lines=w.lines.filter(l=>l.accountId===a.id);
   if(!lines.length)return null;
-  const chain=verifyBalances(lines);
+  const chain=verifyBalances(lines.map(line=>({...line})));
   return chain.breaks.length?{account:a.label,breaks:chain.breaks.length}:null;
  }).filter(Boolean) as {account:string;breaks:number}[];
  if(broken.length)
@@ -106,6 +108,11 @@ export function prefile(w:Workspace,year:number):PrefileReport{
    detail:`The running balance breaks in: ${broken.map(b=>b.account).join(', ')}. A break means a row was misread or a row is missing, so any total drawn from it is wrong. Fix the import before filing from it.`,
    page:'Money',law:''}));
 
+ // A skipped parser row cannot disappear merely because remaining rows balance.
+ const incompleteImports=w.batches.filter(b=>rejectedImportRows(w,b)>0&&!b.issueReview&&w.accounts.some(a=>a.id===b.accountId&&a.periodEnd>=`${year-1}-07-01`&&a.periodStart<=`${year}-06-30`));
+ if(incompleteImports.length)findings.push(f({id:'import-issues',severity:'stop',count:incompleteImports.reduce((n,b)=>n+rejectedImportRows(w,b),0),title:'Statement rows were not imported',detail:`Review the rejected rows in ${incompleteImports.map(b=>b.filename).join(', ')} against the source file. Correct the import or account for the omitted rows, then record the source and resolution in Import history. Balancing accepted rows does not prove nothing was missed.`,page:'Money',law:''}));
+ const differences=w.accounts.filter(a=>a.periodEnd>=`${year-1}-07-01`&&a.periodStart<=`${year}-06-30`).filter(a=>{const result=reconcile(w,a.id);return result.confirmed&&!result.balanced;});
+ if(differences.length)findings.push(f({id:'reconciliation-gap',severity:'stop',count:differences.length,title:'Statement closing balances do not reconcile',detail:`Review the unexplained differences in ${differences.map(a=>a.label).join(', ')}. Do not add a balancing entry or assume the difference is a fee.`,page:'Money',law:''}));
  const pending=w.lines.filter(l=>l.status==='pending');
  if(pending.length)
   findings.push(f({id:'pending-lines',severity:'stop',count:pending.length,
@@ -125,6 +132,12 @@ export function prefile(w:Workspace,year:number):PrefileReport{
    page:'Settings',law:''}));
 
  /* ── Looks: judgements Hisaab did not make ─────────────────────────────── */
+
+ const reviewedImports=w.batches.filter(b=>rejectedImportRows(w,b)>0&&!!b.issueReview);
+ if(reviewedImports.length)findings.push(f({id:'import-issues-reviewed',severity:'look',count:reviewedImports.length,title:'Import row resolutions were declared by you',detail:reviewedImports.map(b=>`${b.filename}: ${b.issueReview!.note}`).join(' · ')+'. Check the original statements; Hisaab did not verify these declarations.',page:'Money',law:''}));
+
+ const partialPeriods=w.accounts.filter(a=>a.periodEnd>=`${year-1}-07-01`&&a.periodStart<=`${year}-06-30`&&(a.periodStart>`${year-1}-07-01`||a.periodEnd<`${year}-06-30`));
+ if(partialPeriods.length)findings.push(f({id:'statement-period',severity:'look',count:partialPeriods.length,title:'Statements cover only part of this tax year',detail:`Check year coverage for ${partialPeriods.map(a=>a.label).join(', ')}. Supply missing periods, or have a person confirm when the account opened or closed. Uncovered months are not assumed to be empty.`,page:'Money',law:'s.114'}));
 
  // estimate()'s own reasons are profile-level judgements; carry them through
  // rather than restating them, so there is one source for that wording.

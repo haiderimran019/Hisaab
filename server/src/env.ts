@@ -4,7 +4,8 @@
    means a clear refusal rather than a half-working feature. A service deployed
    with nothing but DB, ALLOWED_ORIGIN, RATE_SECRET and ADMIN_TOKEN sends no
    mail, reads no documents, accepts no Google sign-in and still works. */
-export type Env={
+import type {AiEnv} from './assistant/config';
+export type Env=AiEnv&{
  DB:unknown;
  ALLOWED_ORIGIN:string;       // e.g. https://haiderimran019.github.io
  RATE_SECRET:string;          // any long random string

@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {classifyLocally} from '../src/local-assistant.ts';
-import {routeWithModel} from '../local-server/route.ts';
-import {MODEL_ID} from '../src/assistant-contract.ts';
 import {answerTerm,detectTerm} from '../src/tax-help.ts';
 import {archiveCurrent} from '../src/chat-history.ts';
 import {demo} from '../src/demo.ts';
@@ -16,11 +14,8 @@ test('model routing has no write action or free-form arithmetic output',async()=
  const fetchImpl:typeof fetch=async()=>new Response(JSON.stringify({intent:'delete-record',term:'none',amount:500}));
  const result=await classifyLocally('which client pays most?',{enabled:true,offlineOnly:false,fetchImpl});assert.equal(result.engine,'guided');
 });
-test('gateway uses the selected free model and discards invented response fields',async()=>{
- let body:any;const fetchImpl:typeof fetch=async(_url,init)=>{body=JSON.parse(String(init?.body));return new Response(JSON.stringify({message:{content:JSON.stringify({intent:'clients',term:'none'})}}));};
- const result=await routeWithModel({message:'which customer contributes most?'},fetchImpl);
- assert.equal(result.intent,'clients');assert.equal(body.model,MODEL_ID);assert.equal(body.think,false);assert.equal(body.stream,false);
- await assert.rejects(()=>routeWithModel({message:'hi'},async()=>new Response(JSON.stringify({message:{content:'{"intent":"text","term":"iris","code":"invented"}'}}))));
+test('even explicit developer model flags cannot make the built guided route fetch',async()=>{
+ let calls=0;const result=await classifyLocally('withholding kya hai?',{enabled:true,offlineOnly:false,fetchImpl:async()=>{calls++;throw Error('No model request allowed');}});assert.equal(calls,0);assert.equal(result.engine,'guided');assert.equal(result.route.term,'withholding');
 });
 test('IRIS help remains unverified regardless of what a model may know',()=>{
  assert.equal(detectTerm('IRIS ka code kya hai?'),'iris');assert.match(answerTerm('iris','en'),/don't have the verified IRIS code/);
@@ -47,3 +42,7 @@ test('user IRIS codes persist encrypted, remain unverified, and disappear after 
  const opened=await unlock(JSON.stringify(envelope),'test-only iris code passphrase');assert.equal(rememberedIris(opened.workspace,2027)[0].source,'From you, not verified');assert.deepEqual(rememberedIris(opened.workspace,2026),[]);
  opened.workspace.conversation.irisMemory=[];const next=await createVault(opened.workspace,'test-only iris code passphrase');assert.deepEqual(rememberedIris((await unlock(JSON.stringify(next.envelope),'test-only iris code passphrase')).workspace,2027),[]);
 });
+
+test('classification and provincial questions route to a person without model inference',async()=>{const r=await classifyLocally('Which tax regime and service classification should I choose?',{offlineOnly:true});assert.equal(r.route.intent,'text');assert.equal(r.route.term,'none');});
+
+test('guided assistance stays within record checks and sends classifications to a person',async()=>{const {guidedReply}=await import('../src/guided-help.ts');assert.match(guidedReply('How should I classify this service?'),/qualified person/);assert.match(guidedReply('hello'),/checks and estimates, not advice/);});

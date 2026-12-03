@@ -1,3 +1,7 @@
+> Local Phase 1 candidate, 1 November 2026: see [PHASE1-REPORT.md](PHASE1-REPORT.md) for current checks and release blockers. Historical results below do not establish launch readiness.
+
+> Phase 1 update: the guided-only local branch does not use a hosted model. Provider setup below records the earlier pilot and is not a requirement for this branch. See docs/PHASE1-REPORT.md for current verification and blockers.
+
 # Hisaab connected web setup
 
 Project: `smdyzfqhborabxqslkye` (Hisaab, Free organization, Mumbai).

@@ -4,11 +4,11 @@ import {unzipSync,strFromU8} from 'fflate';
 import {demo} from '../src/demo.ts';
 import {receiptMath,expenseMath,sum,reconcile,estimate} from '../src/core.ts';
 import {reportTable,reportXlsx,reportCsv,exportKinds} from '../src/exports.ts';
-test('income and expense exports retain report totals and DD/MM/YYYY dates',()=>{
+test('income and expense exports retain report totals and unambiguous dates',()=>{
  const w=demo(),income=reportTable(w,2027,'income'),expenses=reportTable(w,2027,'expenses');
  assert.equal(sum(income.rows.map(r=>Number(r[8]))),sum(w.receipts.map(r=>receiptMath(r).net)));
  assert.equal(sum(expenses.rows.map(r=>Number(r[7]))),sum(w.expenses.map(expenseMath)));
- assert.equal(income.rows[0][0],'08/07/2026');
+ assert.equal(income.rows[0][0],'08 Jul 2026');
  const tax=reportTable(w,2027,'tax-worksheet');assert.equal(tax.rows.find(r=>r[0]==='Modeled reserve')![1],estimate(w,2027).reserve);assert.equal(tax.rows.find(r=>r[0]==='Final liability')![1],null);
 });
 test('statement exports retain currency and duplicate states without mixing account totals',()=>{
