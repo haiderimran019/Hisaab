@@ -107,7 +107,6 @@ export const lineSchema=z.object({
 }).strict();
 export const licenseStateSchema=z.object({key:z.string().max(4000),activatedAt:z.string().max(40),trialStarted:z.string().max(40)}).strict();
 export type Account=z.infer<typeof accountSchema>;
-export type ImportBatch=z.infer<typeof batchSchema>;
 export type StatementLine=z.infer<typeof lineSchema>;
 
 export const securitySchema=z.object({
@@ -195,7 +194,6 @@ export function reconcile(w:Workspace,accountId:string){
   confirmed:account.balancesConfirmed
  };
 }
-export type Reconciliation=ReturnType<typeof reconcile>;
 /** Workspace-wide readiness: what still blocks a dependable filing pack. */
 export function readiness(w:Workspace,year:number){
  const blockers:string[]=[],notes:string[]=[];

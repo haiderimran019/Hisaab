@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSign,generateKeyPairSync,createPrivateKey} from 'node:crypto';
 import {checkLicense,trialStatus,limitsFor,planLabel,normalizeKey,importsThisMonth,LIMITS,PUBLIC_KEY_JWK,TRIAL_DAYS} from '../src/license.ts';
-import {migrateWorkspace,parseWorkspace,workspaceSchema,blankWorkspace,workspaceV1Schema} from '../src/core.ts';
+import {parseWorkspace,workspaceSchema,blankWorkspace,workspaceV1Schema} from '../src/core.ts';
 import {filingPack} from '../src/pack.ts';
 import {demo} from '../src/demo.ts';
 

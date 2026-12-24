@@ -20,10 +20,10 @@ small{display:block;color:var(--muted);font-size:var(--text-caption);line-height
 svg.lucide{width:18px;height:18px;flex-shrink:0;vertical-align:middle}
 ul,ol{padding-left:var(--space-6)}li+li{margin-top:var(--space-3)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-.muted,.quiet,.note,.small,.quota{color:var(--muted)}
+.muted,.note,.small,.quota{color:var(--muted)}
 .note,.small,.quota{font-size:var(--text-sm);line-height:1.8}
 .note{margin-top:var(--space-5)}
-.in,.green{color:var(--money-in)}.out,.bad{color:var(--danger-ink)}
+.in{color:var(--money-in)}.out,.bad{color:var(--danger-ink)}
 .amt,.figure,.price,td,dd,.answer-amount,.record-value{font-variant-numeric:tabular-nums}
 button svg{pointer-events:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--tap-target);padding:var(--space-3) var(--space-5);border:1px solid var(--line-strong);border-radius:var(--radius-pill);font-size:var(--text-sm);font-weight:500;line-height:1.5;white-space:normal;text-align:center;transition:background var(--motion-fast),color var(--motion-fast)}
@@ -32,7 +32,7 @@ button svg{pointer-events:none}
 .btn.secondary,.btn.ghost{color:var(--ink-2);background:transparent;border-color:var(--line)}
 .btn.secondary:hover,.btn.ghost:hover{background:var(--surface-2)}
 .btn.danger{color:var(--danger-ink);border-color:var(--line)}
-.btn.tiny{padding:var(--space-2) var(--space-3)}.btn.big{padding:var(--space-3) var(--space-6)}.btn.wide{width:100%}
+.btn.tiny{padding:var(--space-2) var(--space-3)}.btn.wide{width:100%}
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border-radius:var(--radius-sm);color:var(--muted)}
 .icon-btn:hover{color:var(--ink);background:var(--surface-2)}
 .text-link{display:inline-flex;align-items:center;gap:var(--space-2);color:var(--ink-2);font-size:var(--text-sm);padding:var(--space-2) 0;text-align:left;min-height:44px}
@@ -55,7 +55,7 @@ select{appearance:auto}textarea{resize:vertical}
 .panel{background:transparent;border:0;border-radius:0;min-width:0;margin:0 0 var(--space-6)}
 .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-5);padding:0}
 .panel-head p{margin-top:var(--space-2);font-size:var(--text-sm)}
-.pill,.chip,.badge,.opt-tag{display:inline-flex;align-items:center;gap:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);font-size:var(--text-caption);white-space:nowrap;background:transparent;color:var(--muted)}
+.pill,.chip,.opt-tag{display:inline-flex;align-items:center;gap:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);font-size:var(--text-caption);white-space:nowrap;background:transparent;color:var(--muted)}
 .pill.sent,.chip.pending,.opt-tag{color:var(--warn-ink)}
 .pill.paid,.chip.income{color:var(--ok-ink)}.chip.expense{color:var(--danger-ink)}
 .toolbar,.statements-bar,.bar-right{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-6)}
@@ -68,7 +68,6 @@ th{color:var(--muted);font-weight:400;text-align:left;padding:var(--space-4) var
 td{padding:var(--space-5) var(--space-3);vertical-align:top;border-bottom:1px solid var(--line)}
 td:first-child,th:first-child{padding-left:0}td:last-child,th:last-child{padding-right:0}
 td b{color:var(--ink)}td small{margin-top:var(--space-1)}
-.client-cell{display:flex;align-items:flex-start;gap:var(--space-3)}.client-avatar{display:none}
 .amount-cell,.amt{white-space:nowrap}.amt small{display:inline}
 .empty,.empty-panel{padding:var(--space-6) 0;text-align:center;display:grid;justify-items:center;gap:var(--space-4)}
 .empty>p,.empty-panel>p{max-width:55ch}.empty-mark{display:none}
@@ -84,8 +83,8 @@ dt{color:var(--muted)}dd{margin:0}.recon-flag{display:flex;gap:var(--space-3);al
 .line-desc{overflow-wrap:anywhere}.line-actions{min-width:180px}.line-actions .btn{margin:0 var(--space-1) var(--space-2) 0}
 .import-preview{padding-top:var(--space-6);border-top:1px solid var(--line);margin-top:var(--space-6)}.import-preview h3{margin-bottom:var(--space-4)}
 .map-list{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
-.issue-box,.chain-note,.prefill-note,.notice,.pack-warn{background:transparent;border:0;border-top:1px solid var(--line);padding:var(--space-5) 0;margin:var(--space-5) 0;color:var(--ink-2);font-size:var(--text-sm)}
-.issue-box h4,.pack-warn h3{display:flex;align-items:flex-start;gap:var(--space-3);color:var(--warn-ink);font-size:var(--text-sm)}
+.issue-box,.chain-note,.prefill-note,.notice{background:transparent;border:0;border-top:1px solid var(--line);padding:var(--space-5) 0;margin:var(--space-5) 0;color:var(--ink-2);font-size:var(--text-sm)}
+.issue-box h4{display:flex;align-items:flex-start;gap:var(--space-3);color:var(--warn-ink);font-size:var(--text-sm)}
 .issue-box small{overflow-wrap:anywhere}.chain-note,.prefill-note,.notice{display:flex;align-items:flex-start;gap:var(--space-3)}
 .chain-note.ok,.control-state.ok{color:var(--ok-ink)}.chain-note.warn{color:var(--warn-ink)}
 .notice p{margin-top:var(--space-2)}.prefill-note svg,.chain-note svg,.notice>svg{margin-top:var(--space-1)}
@@ -122,7 +121,7 @@ dt{color:var(--muted)}dd{margin:0}.recon-flag{display:flex;gap:var(--space-3);al
 .lock-panel h1{font-size:32px}.lock-panel>p{margin:var(--space-4) 0 var(--space-6)}.lock-panel .text-link{margin-top:var(--space-4)}.vault-illustration{display:none}.lock-help{margin-top:var(--space-6)}.lock-help p{font-size:var(--text-sm);margin:var(--space-4) 0}.or-divider{padding:var(--space-3) 0;text-align:center}
 #toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,8px);max-width:calc(100vw - 32px);padding:var(--space-4) var(--space-5);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface-raised);color:var(--ink);font-size:var(--text-sm);z-index:100;opacity:0;pointer-events:none;transition:opacity var(--motion-fast),transform var(--motion-fast)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-.figure.blurred{filter:blur(9px)}.conversation-choices button:focus-visible .blurred,.conversation-choices button:hover .blurred{filter:none}
+.figure.blurred{filter:blur(9px)}
 @media(max-width:600px){
  .form-grid,.map-list{grid-template-columns:1fr}.drawer{padding:var(--space-6);border-radius:0}
  .control{gap:var(--space-4)}.control-note{max-width:100px}.table-scroll{overflow:auto}

@@ -2,10 +2,10 @@
    reconciliation and the plan panel. Pure string builders — every event is wired
    in main.ts, which owns application state. */
 import Decimal from 'decimal.js';
-import {receiptMath,sum,reconcile,readiness,escapeHTML as h,type Workspace,type StatementLine,accountKinds,currencies} from './core';
+import {receiptMath,sum,reconcile,escapeHTML as h,type Workspace,type StatementLine} from './core';
 import {fieldLabels,type FieldName,type ParsedImport,transferCandidates} from './statements';
 import {icon,num,dateLabel} from './format';
-import {LIMITS,planLabel,importsThisMonth,type LicenseStatus,type Limits} from './license';
+import {planLabel,importsThisMonth,type LicenseStatus,type Limits} from './license';
 import {PLANS,PAYMENT_RAILS,LAUNCH_PRICE,LAUNCH_NOTE,SUPPORT_EMAIL,BUY_URL,KEY_TURNAROUND,REFUND_WINDOW_DAYS} from './pricing';
 import {serviceConfigured,readerConfigured,READER_NAME} from './service';
 
@@ -26,10 +26,8 @@ const amountCell=(v:string,currency:string)=>`<span class="amt ${signClass(v)}">
 const statusChip=(s:string)=>`<span class="chip ${s}">${({pending:'Needs a decision',income:'Income',expense:'Expense',transfer:'Own transfer',excluded:'Not business',duplicate:'Duplicate'} as Record<string,string>)[s]??s}</span>`;
 
 export function statementsView(ctx:Ctx){
- const {workspace:w,license,limits}=ctx;
+ const {workspace:w,limits}=ctx;
  const accounts=w.accounts;
- const used=importsThisMonth(w.batches,ctx.today);
- const quota=limits.importsPerMonth===Infinity?'Unlimited imports':`${Math.max(0,limits.importsPerMonth-used)} of ${limits.importsPerMonth} imports left this month`;
  if(!accounts.length)return `<section class="panel empty-panel">
   <span class="empty-mark">${icon('landmark')}</span>
   <h2>Turn a bank statement into reviewed records</h2>
@@ -250,25 +248,3 @@ export function planPanel(ctx:Ctx){
    <p class="muted small"><b>Only if you want it by email.</b> Pay however suits you and send the receipt — the key can come back the same way, on WhatsApp or anywhere else. If you do give an address, it is used for your key and occasional product news, nothing else, never sold, and one click unsubscribes. It is never attached to anything financial, because we hold nothing financial.</p>`:''}
  </section>`;
 }
-
-export function packGate(ctx:Ctx){
- const state=readiness(ctx.workspace,ctx.year);
- const allowed=ctx.limits.filingPack;
- return `<section class="panel pack-panel">
-  <div class="panel-head"><p>A source-linked PDF for your accountant or IRIS.</p></div>
-  ${state.blockers.length?`<div class="pack-warn"><h3>${icon('octagon-alert')}${state.blockers.length} thing${state.blockers.length===1?'':'s'} to resolve first</h3><ul>${state.blockers.map(b=>`<li>${h(b)}</li>`).join('')}</ul>
-   <p class="muted small">Unresolved items are listed in the PDF.</p></div>`
-   :`<p class="recon-flag ok">${icon('check')}Nothing is unexplained: every imported line is classified and every account reconciles.</p>`}
-  ${state.notes.length?`<details class="disclosure"><summary>Pack notes</summary><p class="muted small">${state.notes.map(h).join(' ')}</p></details>`:''}
-  <div class="drawer-actions">
-   ${allowed?`<button class="btn primary" data-action="print-pack">${icon('printer')}Print / save as PDF</button>
-`
-   :`<button class="btn primary" data-page="Settings">${icon('lock-keyhole')}Included with Pro — see plans</button>
-    <p class="muted small">Your records and CSV exports are not affected by the plan.</p>`}
-  </div>
- </section>`;
-}
-
-export const accountKindOptions=accountKinds;
-export const currencyOptions=currencies;
-export const limitsTable=LIMITS;
