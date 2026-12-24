@@ -34,7 +34,7 @@ export async function makeTextPDF(lines:string[],filename:string,title:string,su
  const doc=new jsPDF({unit:'pt',format:'a4',compress:true});
  doc.setProperties({title:title,subject:subject,creator:'Hisaab · local browser export'});
  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1273;
- const ctx=canvas.getContext('2d');if(!ctx)throw Error('This browser cannot prepare a PDF. Use the print worksheet instead.');
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('This browser cannot prepare a PDF. Use Print the full pack instead.');
  ctx.font='18px "Figtree Variable", sans-serif';
  const wrapped:string[]=[];
  for(const line of lines){
