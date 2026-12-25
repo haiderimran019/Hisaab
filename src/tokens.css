@@ -25,7 +25,6 @@
 
   --font-ui: 'Figtree Variable', Figtree, system-ui, sans-serif;
   --font-display: var(--font-ui);
-  --sans: var(--font-ui);
   --mono: var(--font-ui);
   --text-caption: 12px;
   --text-sm: 14px;
@@ -38,22 +37,16 @@
   --radius-bubble: 20px;
   --radius-tail: 6px;
   --radius-pill: 999px;
-  --radius: var(--radius-md);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --space-7: var(--space-6);
-  --space-8: var(--space-6);
   --content-width: 720px;
   --tap-target: 44px;
   --motion-fast: 140ms;
   --ease-out: cubic-bezier(.16, 1, .3, 1);
-  --shadow: transparent;
-  --shadow-lg: transparent;
-  --shadow-soft: none;
 
   /* Compatibility for the existing records, forms, and security controls. */
   --line: var(--border);
@@ -62,35 +55,15 @@
   --ink-2: var(--text);
   --muted: var(--text-muted);
   --surface-2: var(--surface-raised);
-  --panel: var(--surface);
   --brand: var(--interactive-ink);
-  --brand-hover: var(--accent-hover);
   --on-brand: #ffffff;
-  --brand-dim: var(--border);
-  --brand-soft: var(--surface);
   --message-in: var(--surface-raised);
-  --blue-soft: var(--surface);
   --solid: var(--accent);
   --on-solid: var(--accent-ink);
-  --solid-mark: var(--accent-ink);
-  --action-fill: var(--accent);
   --action-hover: var(--accent-hover);
-  --on-action: var(--accent-ink);
-  --orange: var(--accent);
-  --orange-dark: var(--surface-raised);
-  --green: var(--money-in);
   --ok-ink: var(--text-muted);
-  --ok-soft: var(--surface);
-  --ok-dim: var(--border);
   --warn-ink: var(--alert);
-  --warn-soft: var(--alert-surface);
   --danger-ink: var(--danger);
-  --danger-dim: var(--border);
-  --danger-soft: var(--surface);
-  --info: var(--text-muted);
-  --info-soft: var(--surface);
-  --ink-deep: var(--text);
-  --on-deep: var(--bg);
 
   --paper: #ffffff;
   --paper-ink: #202624;

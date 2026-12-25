@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handle,type Env} from '../src/index.ts';
 import {memoryStore} from '../src/store.ts';
-import {readBeacon,readSubscribe,cleanEmail,onlyKeys,rateKey} from '../src/validate.ts';
+import {readBeacon,cleanEmail,onlyKeys,rateKey} from '../src/validate.ts';
 
 const env:Env={DB:null,ALLOWED_ORIGIN:'https://haiderimran019.github.io',
  RATE_SECRET:'test-secret-value',ADMIN_TOKEN:'admin-token-for-tests'};

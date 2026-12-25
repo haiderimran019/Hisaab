@@ -107,4 +107,3 @@ export async function checkReview(certificate:string,w:Workspace,year:number,rev
   return {state:'stale',payload,reason:'Your records have changed since this review. The tick covers the figures as they were on '+payload.reviewedOn+'. Send the reviewer an updated pack.'};
  return {state:'verified',payload};
 }
-export const reviewerName=(id:string,reviewers:Reviewer[]=REVIEWERS)=>reviewers.find(r=>r.id===id)?.name??id;

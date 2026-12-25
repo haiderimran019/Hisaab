@@ -21,7 +21,6 @@ import {err,ok,type Result} from './validate';
 
 export const AUTH_TOKEN_MINUTES=20;
 export const SESSION_DAYS=30;
-export const TOKEN_SHAPE=/^[0-9a-f]{48}$/;
 
 export const plusMinutes=(iso:string,minutes:number)=>
  new Date(Date.parse(iso)+minutes*60_000).toISOString();

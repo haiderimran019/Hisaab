@@ -16,7 +16,7 @@
 
    Practitioners sign in through the same portal as customers; a session whose
    email matches a reviewer's contact address is treated as that reviewer. */
-import {readReviewRequest,readReviewUpdate,randomToken} from '../validate';
+import {readReviewRequest,readReviewUpdate} from '../validate';
 import {json,fail,readJson} from '../http';
 import type {Route,Ctx} from '../routes';
 

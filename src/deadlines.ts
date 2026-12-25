@@ -36,9 +36,6 @@ export type Obligation={
  note:string;
 };
 
-/** The tax year ends 30 June. Everything else is dated from that. */
-export const YEAR_END={month:6,day:30};
-
 export const OBLIGATIONS:Obligation[]=[
  {id:'return',label:'Income tax return',month:9,day:30,offsetYears:0,
   law:'s.114 (who must file); s.118 (due date)',universal:true,

@@ -146,3 +146,14 @@ Independent accountant review, province-specific tax coverage, accessibility aud
 See [CLOUD-SETUP.md](CLOUD-SETUP.md) for live verification evidence and remaining launch blockers. 219 app tests and 67 legacy service tests pass, production build passes and the production dependency audit reports no vulnerabilities. Hosted JWT tests passed cross-company isolation, encrypted save/load/unlock and explicit revision conflicts. Transactional database tests passed Owner/Editor/Viewer permissions, role escalation rejection and revoked-member isolation. Test Auth accounts were removed afterward.
 
 Google configuration and authorize redirect were checked, but a complete browser login/cross-device UI flow was not. The hosted model is configured but currently returns upstream HTTP 429; it must not be presented as working inference. A zero-recipient push dispatch is not a device delivery test. Gmail, member invitations, cloud self-service deletion and verified live IRIS mappings remain unfinished.
+
+## Added 24 December 2026: dead code removed, pre-filing check
+
+- The app tests, the service tests, both type checks and the production build pass.
+- Checked in headless Chrome at 1280 and 390 pixels wide, with sample data: the pre-filing check opens and its links work, the full pack preview opens, the exchange rate calculator opens, and importing a CSV now lands on the review queue. No page scrolls sideways at 390 pixels.
+- In a throwaway encrypted workspace, hidden amounts on Home blur, and clear on hover.
+
+### Not verified for this change
+
+- Nothing was checked on a real phone or with a screen reader.
+- Account sync, Google sign-in, push reminders and the online assistant were not tested.

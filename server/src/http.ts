@@ -54,9 +54,3 @@ export const readLargeJson=(request:Request)=>readJson(request,8_000_000);
 
 export const escapeAttr=(s:string)=>s.replace(/[&<>"']/g,c=>
  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-
-export function timingSafeEqual(a:string,b:string){
- let diff=a.length^b.length;
- for(let i=0;i<Math.max(a.length,b.length);i++)diff|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);
- return diff===0;
-}
